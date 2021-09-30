@@ -8,6 +8,7 @@ models = {
     "TritonGraphProducer": ["gat_test"],
     "TritonGraphFilter": ["gat_test"],
     "TritonGraphAnalyzer": ["gat_test"],
+    "GNN4TrackingProducer": ['GNN4Tracking'],
 }
 
 # other choices
