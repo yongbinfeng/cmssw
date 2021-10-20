@@ -509,7 +509,8 @@ def miniAOD_customizeCommon(process):
         addToProcessAndTask('deepMETsResolutionTune', process.deepMETProducer.clone(), process, task)
         addToProcessAndTask('deepMETsResponseTune', process.deepMETProducer.clone(), process, task)
         # different ways to get response tune
-        deepMETSonicTriton.toModify(process.deepMETsResponseTune, Client = dict(modelVersion = "2") )
+        deepMETSonicTriton.toModify(process.deepMETsResponseTune, Client = dict(modelName = "deepmet2", preferredServer = "triton02") )
+        #deepMETSonicTriton.toModify(process.deepMETsResponseTune, Client = dict(modelName = "deepmet2") )
         (~deepMETSonicTriton).toModify(process.deepMETsResponseTune, graph_path = 'RecoMET/METPUSubtraction/data/deepmet/deepmet_resp_v1_2018.pb')
 
         # these will not work with SONIC currently
