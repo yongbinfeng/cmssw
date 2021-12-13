@@ -1,0 +1,35 @@
+import FWCore.ParameterSet.Config as cms
+from PhysicsTools.NanoAOD.common_cff import *
+
+pfCandidatesTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
+    src = cms.InputTag("packedPFCandidates"),
+    cut = cms.string(""), # filtered already above
+    name = cms.string("PF"),
+    doc  = cms.string("PF candidates"),
+    singleton = cms.bool(False), # the number of entries is variable
+    extension = cms.bool(False), # this is the main table for pf candidates
+    variables = cms.PSet(CandVars,
+        hasTrackDetails = Var("hasTrackDetails", bool, doc="if hasTrackDetails"),
+        dz = Var("dz",float,doc="dz (with sign) wrt first PV, in cm",precision=10),
+        dzError = Var("?hasTrackDetails()?dzError:-1", float, doc="dz Error wrt first PV, in cm", precision=10),
+        d0 = Var("dxy",float,doc="dxy (with sign) wrt first PV, in cm",precision=10),
+        d0Error = Var("?hasTrackDetails()?dxyError:-1", float, doc="dxy Error wrt first PV, in cm", precision=10),
+        fromPV = Var("fromPV", int, doc="isolated track comes from PV"),
+        puppiWeight = Var("puppiWeight", float, doc="PUPPI weight",precision=10),
+        puppiWeightNoLep = Var("puppiWeightNoLep", float, doc="PUPPI weight (no lep)",precision=10),
+        status = Var("status", int, doc="Quality flag of PF cand"),
+        trkChi2 = Var("?hasTrackDetails()?pseudoTrack().normalizedChi2():-1", float, doc="normalized trk chi2", precision=10),
+        vertexChi2 = Var("vertexChi2", float, doc="vertexChi2 of PF cand"),
+        vertexNdof = Var("vertexNdof", float, doc="vertexNdof of PF cand"),
+        vertexNormalizedChi2 = Var("vertexNormalizedChi2", float, doc="vertexNormalizedChi2"),
+        pvAssocQuality = Var("pvAssociationQuality()", int, doc="primary vertex association quality"),
+        lostInnerHits = Var("lostInnerHits()", int, doc="lost inner hits"),
+        trkQuality = Var("?hasTrackDetails()?pseudoTrack().qualityMask():0", int, doc="track quality mask"),
+        # energy fractions
+        rawCaloFraction = Var("rawCaloFraction", float, doc= "Raw Fraction of ECAL+HCAL energy over candidate energy"),
+        hcalFraction = Var("hcalFraction", float, doc= "Fraction of Hcal for HF, neutral hadrons, and charged particles"),
+
+        isIsolatedChargedHadron = Var("isIsolatedChargedHadron", bool, doc="Flag isolation (as in particle flow, i.e. at calorimeter surface rather than at PV) flag for charged hadrons"),
+
+    ),
+)

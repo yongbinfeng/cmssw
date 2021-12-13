@@ -82,7 +82,27 @@ genParticleTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
     )
 )
 
+##################### Tables for packed Gen Particles ##########################
+packedGenParticleTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
+    src = cms.InputTag("packedGenParticles"),
+    cut = cms.string(""),
+    name= cms.string("packedGenPart"),
+    doc = cms.string("interesting packed Gen particles, for studying the Gen recoil"),
+    singleton = cms.bool(False), # the number of entries is variable
+    extension = cms.bool(False), # this is the main table for the packed Gens
+    variables = cms.PSet(
+         pt   = Var("pt",   float),
+         phi  = Var("phi",  float),
+         eta  = Var("eta",  float),
+         mass   = Var("mass",   float, precision=8),
+         charge = Var("charge", int ),
+         status = Var("status", int ),
+         pdgId  = Var("pdgId",  int ),
+    ),
+)
+
 (run2_nanoAOD_106Xv1 & ~run2_nanoAOD_devel).toModify( genParticleTable.variables, mass = Var("?!((abs(pdgId)>=1 && abs(pdgId)<=5) || (abs(pdgId)>=11 && abs(pdgId)<=16) || pdgId==21 || pdgId==111 || abs(pdgId)==211 || abs(pdgId)==421 || abs(pdgId)==411 || (pdgId==22 && mass<1))?mass:0", float,precision="?(abs(pdgId)==6 && statusFlags().isLastCopy())?20:8",doc="Mass stored for all particles with the exception of quarks (except top), leptons/neutrinos, photons with mass < 1 GeV, gluons, pi0(111), pi+(211), D0(421), and D+(411). For these particles, you can lookup the value from PDG."))
 
 genParticleSequence = cms.Sequence(finalGenParticles)
 genParticleTables = cms.Sequence(genParticleTable)
+packedGenParticleTables = cms.Sequence(packedGenParticleTable)
