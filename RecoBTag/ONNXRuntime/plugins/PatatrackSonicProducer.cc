@@ -147,14 +147,22 @@ void PatatrackSonicProducer::acquire(edm::Event const &iEvent, edm::EventSetup c
 void PatatrackSonicProducer::produce(edm::Event &iEvent,
 				     const edm::EventSetup &iSetup,
 				     Output const &iOutput) {
-  
-  uint32_t pdigi_[150000];
-  uint32_t rawIdArr_[150000];
-  uint16_t adc_ [150000];
-  int32_t  clus_[150000];
-  uint32_t hits_[2001];
-  float    pos_ [4*35000];
-  SiPixelErrorCompact  pixerrors_[20];
+  std::cout << "running PatatrackSonicProducer " << std::endl; 
+  //uint32_t pdigi_[150000];
+  //uint32_t rawIdArr_[150000];
+  //uint16_t adc_ [150000];
+  //int32_t  clus_[150000];
+  //uint32_t hits_[2001];
+  //float    pos_ [4*35000];
+
+  uint32_t* pdigi_ = new uint32_t[150000];
+  uint32_t* rawIdArr_ = new uint32_t[150000];
+  uint16_t* adc_ = new uint16_t[150000];
+  int32_t* clus_ = new int32_t[150000];
+  uint32_t* hits_ = new uint32_t[2001];
+  float* pos_ = new float[4*35000];
+
+  //SiPixelErrorCompact* pixerrors_ = new SiPixelErrorCompact[100000];
   
   auto hits   = std::make_unique<SiPixelRecHitsSoA>();
 
@@ -165,6 +173,7 @@ void PatatrackSonicProducer::produce(edm::Event &iEvent,
   unsigned int pCount = 0;
   uint32_t nHits      = 0; //output[pCount]; pCount++;
   std::memcpy(&nHits,&(output.front())+pCount,sizeof(uint32_t)); pCount += 4;
+  std::cout << "PatatrackSonicProducer nhits " << nHits << std::endl;
   static const unsigned nMax = 2000; 
   //if(nHits_ < 2000) nMax = nHits_;
   std::memcpy(hits_,&(output.front())+pCount,(nMax+1)*sizeof(uint32_t));    pCount += 4*(nMax+1);
@@ -173,6 +182,7 @@ void PatatrackSonicProducer::produce(edm::Event &iEvent,
 
   uint32_t nDigis    = 0; //output[pCount]; pCount++;
   std::memcpy(&nDigis,&(output.front())+pCount,sizeof(uint32_t)); pCount += 4;
+  std::cout << "PatatrackSonicProducer nDigis " << nDigis << std::endl;
   std::memcpy(pdigi_,   &(output.front())+pCount,nDigis*sizeof(uint32_t)); pCount += 4*nDigis;
   std::memcpy(rawIdArr_,&(output.front())+pCount,nDigis*sizeof(uint32_t)); pCount += 4*nDigis;
   std::memcpy(adc_,     &(output.front())+pCount,nDigis*sizeof(uint16_t)); pCount += 2*nDigis;
@@ -181,7 +191,9 @@ void PatatrackSonicProducer::produce(edm::Event &iEvent,
 
   uint32_t nErrors = 0; 
   std::memcpy(&nErrors,&(output.front())+pCount,sizeof(uint32_t)); pCount += 4;
-  std::memcpy(pixerrors_, &(output.front())+pCount,10*nErrors);     pCount += 10*nErrors;
+  std::cout << "PatatrackSonicProducer nErrors " << nErrors << std::endl;
+  SiPixelErrorCompact* pixerrors_ = new SiPixelErrorCompact[nErrors];
+  std::memcpy(pixerrors_, &(output.front())+pCount,12*nErrors);     pCount += 12*nErrors;
   iEvent.emplace(digiErrorPutToken_, nErrors, pixerrors_, formatterErrors_);
 
   static constexpr uint32_t MAXTRACKS = 32 * 1024;
@@ -206,6 +218,8 @@ void PatatrackSonicProducer::produce(edm::Event &iEvent,
   std::memcpy((*tracks).detIndices.off.data(),           &(output.front())+pCount,(nTracks+1)*sizeof(int32_t));    pCount+=4*(nTracks+1);
   iEvent.emplace(trackSOA_,  PixelTrackHeterogeneous(std::move(tracks)));
 
+  std::cout << "PatatrackSonicProducer ntracks " << nTracks << std::endl;
+
   auto vertices = std::make_unique<ZVertexSoA>();
   std::memcpy(&(vertices->nvFinal),&(output.front())+pCount,sizeof(uint32_t)); pCount += 4;
   unsigned int nVtx = vertices->nvFinal;
@@ -217,6 +231,16 @@ void PatatrackSonicProducer::produce(edm::Event &iEvent,
   std::memcpy((vertices)->ndof   , &(output.front())+pCount,nVtx*sizeof(int32_t));      pCount+=4*nVtx;
   std::memcpy((vertices)->sortInd, &(output.front())+pCount,nVtx*sizeof(uint16_t));     pCount+=2*nVtx;
   iEvent.emplace(vertexSOA_, ZVertexHeterogeneous(std::move(vertices)));
+
+  std::cout << "PatatrackSonicProducer nvertices " << nVtx << std::endl;
+
+  delete [] pdigi_;
+  delete [] rawIdArr_;
+  delete [] adc_;
+  delete [] clus_;
+  delete [] hits_;
+  delete [] pos_;
+  delete [] pixerrors_;
 }
 
 void PatatrackSonicProducer::fillDescriptions(edm::ConfigurationDescriptions& descriptions) {

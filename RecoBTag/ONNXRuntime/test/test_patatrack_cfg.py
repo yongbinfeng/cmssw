@@ -30,13 +30,49 @@ for msg in keepMsgs:
 process.options = cms.untracked.PSet( wantSummary = cms.untracked.bool(True) )
 
 ## Source
-process.source = cms.Source("PoolSource",
-                            skipBadFiles = cms.untracked.bool(True),
-                            bypassVersionCheck = cms.untracked.bool(True),
-                            overrideCatalog=cms.untracked.string(''),
-                            fileNames=cms.untracked.vstring('file:tmp.root')
-                            #fileNames=cms.untracked.vstring('file:test2.root')
+#process.source = cms.Source("PoolSource",
+#                            skipBadFiles = cms.untracked.bool(True),
+#                            bypassVersionCheck = cms.untracked.bool(True),
+#                            overrideCatalog=cms.untracked.string(''),
+#                            fileNames=cms.untracked.vstring('file:/depot/cms/private/users/feng356/PatatatrackNewSetup/CMSSW_Phil/CMSSW_12_3_0_pre4/src/test/tmp.root')
+#)
+
+process.source = cms.Source("FedRawDataInputSource",
+    alwaysStartFromfirstLS = cms.untracked.uint32(0),
+    eventChunkBlock = cms.untracked.uint32(240),
+    eventChunkSize = cms.untracked.uint32(240),
+    fileListMode = cms.untracked.bool(True),
+    fileNames = cms.untracked.vstring( (
+        '/depot/cms/users/feng356/FedRaw/Run2018D/EphemeralHLTPhysics/FED/v1/run323775/run323775_ls0053_index000000.raw',
+    ) ),
+    getLSFromFilename = cms.untracked.bool(True),
+    maxBufferedFiles = cms.untracked.uint32(8),
+    numBuffers = cms.untracked.uint32(8),
+    runNumber = cms.untracked.uint32(323775),
+    testModeNoBuilderUnit = cms.untracked.bool(False),
+    useL1EventID = cms.untracked.bool(False),
+    verifyAdler32 = cms.untracked.bool(True),
+    verifyChecksum = cms.untracked.bool(True)
+
 )
+process.EvFDaqDirector = cms.Service("EvFDaqDirector",
+    baseDir = cms.untracked.string('tmp'),
+    #buBaseDir = cms.untracked.string('/data/store/data/Run2018D/EphemeralHLTPhysics/FED/v1'),
+    buBaseDir = cms.untracked.string('/depot/cms/users/feng356/FedRaw/Run2018D/EphemeralHLTPhysics/FED/v1'),
+    fileBrokerKeepAlive = cms.untracked.bool(True),
+    fileBrokerPort = cms.untracked.string('8080'),
+    fileBrokerUseLocalLock = cms.untracked.bool(True),
+    fuLockPollInterval = cms.untracked.uint32(2000),
+    mergingPset = cms.untracked.string(''),
+    outputAdler32Recheck = cms.untracked.bool(False),
+    requireTransfersPSet = cms.untracked.bool(False),
+    runNumber = cms.untracked.uint32(323775),
+    selectedTransferMode = cms.untracked.string(''),
+    useFileBroker = cms.untracked.bool(False)
+)
+
+
+
 ## Maximal Number of Events
 process.maxEvents = cms.untracked.PSet(input=cms.untracked.int32(options.maxEvents))
 
@@ -46,21 +82,47 @@ process.TritonService.verbose = True
 process.TritonService.fallback.enable  = False
 process.TritonService.fallback.verbose = False
 process.TritonService.fallback.useGPU  = False
+process.TritonService.fallback.instanceName = cms.untracked.string("haha")
 process.TritonService.servers.append(
     cms.PSet(
         name = cms.untracked.string("default"),
         address = cms.untracked.string("localhost"),
-        port = cms.untracked.uint32(8021),
+        port = cms.untracked.uint32(8001),
     )
 )
 
 
-## Geometry and Detector Conditions (needed for a few patTuple production steps)
-process.load("Configuration.Geometry.GeometryRecoDB_cff")
-process.load("Configuration.StandardSequences.FrontierConditions_GlobalTag_cff")
-from Configuration.AlCa.GlobalTag import GlobalTag
-process.GlobalTag = GlobalTag(process.GlobalTag, 'auto:phase1_2017_realistic')
-process.load("Configuration.StandardSequences.MagneticField_cff")
+# Geometry and Detector Conditions (needed for a few patTuple production steps)
+#process.load("Configuration.Geometry.GeometryRecoDB_cff")
+#process.load("Configuration.StandardSequences.FrontierConditions_GlobalTag_cff")
+#from Configuration.AlCa.GlobalTag import GlobalTag
+#process.GlobalTag = GlobalTag(process.GlobalTag, 'auto:phase1_2017_realistic')
+#process.load("Configuration.StandardSequences.MagneticField_cff")
+
+process.GlobalTag = cms.ESSource("PoolDBESSource",
+    DBParameters = cms.PSet(
+        authenticationPath = cms.untracked.string('.'),
+        connectionRetrialPeriod = cms.untracked.int32(10),
+        connectionRetrialTimeOut = cms.untracked.int32(60),
+        connectionTimeOut = cms.untracked.int32(0),
+        enableConnectionSharing = cms.untracked.bool(True),
+        enablePoolAutomaticCleanUp = cms.untracked.bool(False),
+        enableReadOnlySessionOnUpdateConnection = cms.untracked.bool(False),
+        idleConnectionCleanupPeriod = cms.untracked.int32(10),
+        messageLevel = cms.untracked.int32(0)
+    ),
+    DumpStat = cms.untracked.bool(False),
+    ReconnectEachRun = cms.untracked.bool(False),
+    RefreshAlways = cms.untracked.bool(False),
+    RefreshEachRun = cms.untracked.bool(False),
+    RefreshOpenIOVs = cms.untracked.bool(False),
+    connect = cms.string('frontier://FrontierProd/CMS_CONDITIONS'),
+    globaltag = cms.string('123X_dataRun3_HLT_v1'),
+    pfnPostfix = cms.untracked.string('None'),
+    snapshotTime = cms.string(''),
+    toGet = cms.VPSet()
+)
+
 
 
 #process.test  = cms.EDProducer("PatatrackSonicProducer",
@@ -97,6 +159,33 @@ process.load("Configuration.StandardSequences.MagneticField_cff")
 #                               debugMode = cms.untracked.bool(False)
 #    )
 
+process.hltScalersRawToDigi = cms.EDProducer("ScalersRawToDigi",
+    scalersInputTag = cms.InputTag("rawDataCollector")
+)
+
+process.hltOnlineMetaDataDigis = cms.EDProducer("OnlineMetaDataRawToDigi",
+    onlineMetaDataInputLabel = cms.InputTag("rawDataCollector")
+)
+
+process.hltOnlineBeamSpot = cms.EDProducer("BeamSpotOnlineProducer",
+    beamMode = cms.untracked.uint32(11),
+    changeToCMSCoordinates = cms.bool(False),
+    gtEvmLabel = cms.InputTag(""),
+    maxRadius = cms.double(2.0),
+    maxZ = cms.double(40.0),
+    setSigmaZ = cms.double(0.0),
+    src = cms.InputTag("hltScalersRawToDigi"),
+    useTransientRecord = cms.bool(False)
+)
+
+process.HLTBeamSpot = cms.Sequence(process.hltScalersRawToDigi+process.hltOnlineMetaDataDigis+process.hltOnlineBeamSpot)
+
+process.trackerTopology = cms.ESProducer("TrackerTopologyEP",
+    appendToDataLabel = cms.string('')
+)
+
+
+
 from RecoBTag.ONNXRuntime.patatrack_cff import patatrackSONIC as pttSONIC
 process.hltPTTSONIC      = pttSONIC.clone()
 #process.test = pttSONIC.clone()
@@ -130,11 +219,12 @@ process.hltPixelVertices = _pixelVertexFromSoA.clone(
 )
 
 process.p = cms.Path(
-    process.hltPTTSONIC
+    process.HLTBeamSpot
+    *process.hltPTTSONIC
     *process.hltSiPixelClusters
-    *process.hltSiPixelRecHits
-    *process.hltPixelTracks
-    *process.hltPixelVertices
+    #*process.hltSiPixelRecHits
+    #*process.hltPixelTracks
+    #*process.hltPixelVertices
 )
 
 #process.p = cms.Path(process.test)
