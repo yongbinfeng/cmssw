@@ -277,6 +277,169 @@ def customisePixelLocalReconstruction(process):
     return process
 
 
+# customisation for running the "Patatrack" pixel local reconstruction
+def customisePixelLocalReconstructionAAS(process):
+
+    print("running Patatrack as-a-Service")
+
+    if not 'HLTDoLocalPixelSequence' in process.__dict__:
+        return process
+
+    # FIXME replace the Sequences with empty ones to avoid expanding them during the (re)definition of Modules and EDAliases
+
+    process.HLTDoLocalPixelSequence = cms.Sequence()
+
+    process.load("HeterogeneousCore.SonicTriton.TritonService_cff")
+    process.TritonService.verbose = False
+    process.TritonService.fallback.enable  = False
+    process.TritonService.fallback.verbose = False
+    process.TritonService.fallback.useGPU  = False
+    process.TritonService.fallback.instanceName = cms.untracked.string("haha")
+    process.TritonService.servers.append(
+        cms.PSet(
+            name = cms.untracked.string("default"),
+            address = cms.untracked.string("localhost"),
+            port = cms.untracked.uint32(8001),
+        )
+    )
+    from RecoBTag.ONNXRuntime.patatrack_cff import patatrackSONIC as pttSONIC
+    process.hltPTTSONIC      = pttSONIC.clone()
+
+
+    # Modules and EDAliases
+
+    # referenced in HLTDoLocalPixelTask
+
+    # SwitchProducer wrapping a subset of the legacy pixel digis producer, or the conversion of the pixel digis errors to the legacy format
+    if not isinstance(process.hltSiPixelDigis, SwitchProducerCUDA):
+
+        if 'hltSiPixelDigisLegacy' in process.__dict__:
+            raise Exception('unsupported configuration: "process.hltSiPixelDigis" is not a SwitchProducerCUDA, but "process.hltSiPixelDigisLegacy" already exists')
+
+        # reconstruct the pixel digis on the cpu
+        process.hltSiPixelDigisLegacy = process.hltSiPixelDigis.clone()
+
+        # SwitchProducer wrapping a subset of the legacy pixel digis producer, or the conversion of the pixel digis errors to the legacy format
+        process.hltSiPixelDigis = SwitchProducerCUDA(
+            # legacy producer
+            cpu = cms.EDAlias(
+                hltSiPixelDigisLegacy = cms.VPSet(
+                    cms.PSet(type = cms.string("DetIdedmEDCollection")),
+                    cms.PSet(type = cms.string("SiPixelRawDataErroredmDetSetVector")),
+                    cms.PSet(type = cms.string("PixelFEDChanneledmNewDetSetVector"))
+                )
+            )
+        )
+    # conversion from SoA to legacy format
+    from EventFilter.SiPixelRawToDigi.siPixelDigiErrorsFromSoA_cfi import siPixelDigiErrorsFromSoA as _siPixelDigiErrorsFromSoA
+    process.hltSiPixelDigis.cuda = _siPixelDigiErrorsFromSoA.clone(
+        CablingMapLabel = cms.string(''),
+        ErrorList = cms.vint32(29),
+        UsePhase1 = cms.bool(True),
+        UserErrorList = cms.vint32(40),
+        digiErrorSoASrc = cms.InputTag("hltPTTSONIC"),
+        mightGet = cms.optional.untracked.vstring
+    )
+
+    # SwitchProducer wrapping a subset of the legacy pixel cluster producer, or the conversion of the pixel digis (except errors) and clusters to the legacy format
+    if not isinstance(process.hltSiPixelClusters, SwitchProducerCUDA):
+
+        if 'hltSiPixelClustersLegacy' in process.__dict__:
+            raise Exception('unsupported configuration: "process.hltSiPixelClusters" is not a SwitchProducerCUDA, but "process.hltSiPixelClustersLegacy" already exists')
+
+        # reconstruct the pixel clusters on the cpu
+        process.hltSiPixelClustersLegacy = process.hltSiPixelClusters.clone(
+            src = "hltSiPixelDigisLegacy"
+        )
+
+        process.hltSiPixelClusters = SwitchProducerCUDA(
+            # legacy producer
+            cpu = cms.EDAlias(
+                hltSiPixelClustersLegacy = cms.VPSet(
+                    cms.PSet(type = cms.string("SiPixelClusteredmNewDetSetVector"))
+                )
+            )
+        )
+    # conversion from SoA to legacy format
+    from RecoLocalTracker.SiPixelClusterizer.siPixelDigisClustersFromSoA_cfi import siPixelDigisClustersFromSoA as _siPixelDigisClustersFromSoA
+    process.hltSiPixelClusters.cuda = _siPixelDigisClustersFromSoA.clone(
+        # use the same thresholds as the legacy module
+        #clusterThreshold_layer1 = process.hltSiPixelClustersLegacy.ClusterThreshold_L1,
+        #clusterThreshold_otherLayers = process.hltSiPixelClustersLegacy.ClusterThreshold
+        clusterThreshold_layer1 = cms.int32(4000),
+        clusterThreshold_otherLayers = cms.int32(4000),
+        isPhase2 = cms.bool(False),
+        mightGet = cms.optional.untracked.vstring,
+        produceDigis = cms.bool(False),
+        src = cms.InputTag("hltPTTSONIC"),
+        storeDigis = cms.bool(False)
+
+    )
+
+    # SwitchProducer wrapping the legacy pixel rechit producer or the transfer of the pixel rechits to the host and the conversion from SoA
+    #from RecoLocalTracker.SiPixelRecHits.siPixelRecHitFromCUDA_cfi import siPixelRecHitFromCUDA as _siPixelRecHitFromCUDA
+    from RecoLocalTracker.SiPixelRecHits.siPixelRecHitFromCUDAaaS_cfi import siPixelRecHitFromCUDAaaS as _siPixelRecHitFromCUDAaaS
+    #process.hltSiPixelRecHits = SwitchProducerCUDA(
+    #    # legacy producer
+    #    cpu = cms.EDAlias(
+    #        hltSiPixelRecHitSoA = cms.VPSet(
+    #            cms.PSet(type = cms.string("SiPixelRecHitedmNewDetSetVector")),
+    #            cms.PSet(type = cms.string("uintAsHostProduct"))
+    #        )
+    #    ),
+    #    # conversion from SoA to legacy format
+    #    #cuda = _siPixelRecHitFromCUDA.clone(
+    #    #    pixelRecHitSrc = "hltSiPixelRecHitsCUDA",
+    #    #    src = "hltSiPixelClusters"
+    #    #)
+    #    cuda = _siPixelRecHitFromCUDAaaS.clone(
+    #        pixelRecHitSrc = "hltPTTSONIC",
+    #        src = "hltSiPixelClusters"
+    #    )
+    #)
+
+    process.hltSiPixelRecHits = _siPixelRecHitFromCUDAaaS.clone(
+        pixelRecHitSrc = "hltPTTSONIC",
+        src = "hltSiPixelClusters"
+    )
+
+
+
+    # Tasks and Sequences
+    if 'HLTDoLocalPixelTask' in process.__dict__ and not isinstance(process.HLTDoLocalPixelTask, cms.Task):
+        raise Exception('unsupported configuration: "process.HLTDoLocalPixelTask" already exists, but it is not a Task')
+
+    process.HLTDoLocalPixelTask = cms.Task(
+          process.hltPTTSONIC,
+          process.hltSiPixelDigisLegacy,     # legacy pixel digis producer
+          process.hltSiPixelDigis,           # SwitchProducer wrapping a subset of the legacy pixel digis producer, or the conversion of the pixel digis errors from SoA
+          process.hltSiPixelClustersLegacy,  # legacy pixel cluster producer
+          process.hltSiPixelClusters,        # SwitchProducer wrapping a subset of the legacy pixel cluster producer, or the conversion of the pixel digis (except errors) and clusters from SoA
+          process.hltSiPixelClustersCache,   # legacy module, used by the legacy pixel quadruplet producer
+          process.hltSiPixelRecHits)         # SwitchProducer wrapping the legacy pixel rechit producer or the transfer of the pixel rechits to the host and the conversion from SoA
+
+    process.HLTDoLocalPixelSequence = cms.Sequence(process.HLTDoLocalPixelTask)
+
+
+    # workaround for old version of AlCa_LumiPixelsCounts paths
+    for AlCaPathName in ['AlCa_LumiPixelsCounts_Random_v1', 'AlCa_LumiPixelsCounts_ZeroBias_v1']:
+        if AlCaPathName in process.__dict__:
+            AlCaPath = getattr(process, AlCaPathName)
+            # replace hltSiPixelDigis+hltSiPixelClusters with HLTDoLocalPixelSequence
+            hasSiPixelDigis, hasSiPixelClusters = False, False
+            for (itemLabel, itemName) in AlCaPath.directDependencies():
+                if itemLabel != 'modules': continue
+                if itemName == 'hltSiPixelDigis': hasSiPixelDigis = True
+                elif itemName == 'hltSiPixelClusters': hasSiPixelClusters = True
+            if hasSiPixelDigis and hasSiPixelClusters:
+                AlCaPath.remove(process.hltSiPixelClusters)
+                AlCaPath.replace(process.hltSiPixelDigis, process.HLTDoLocalPixelSequence)
+
+
+    # done
+    return process
+
+
 # customisation for running the "Patatrack" pixel track reconstruction
 def customisePixelTrackReconstruction(process):
 
@@ -397,6 +560,76 @@ def customisePixelTrackReconstruction(process):
     # done
     return process
 
+
+def customisePixelTrackReconstructionAAS(process):
+
+    if not 'HLTRecoPixelTracksSequence' in process.__dict__:
+        return process
+
+    hasHLTPixelVertexReco = 'HLTRecopixelvertexingSequence' in process.__dict__
+
+    # FIXME replace the Sequences with empty ones to avoid expanding them during the (re)definition of Modules and EDAliases
+
+    process.HLTRecoPixelTracksSequence = cms.Sequence()
+    if hasHLTPixelVertexReco:
+        process.HLTRecopixelvertexingSequence = cms.Sequence()
+
+
+    # Modules and EDAliases
+
+    # referenced in process.HLTRecoPixelTracksTask
+
+    # convert the pixel tracks from SoA to legacy format
+    from RecoPixelVertexing.PixelTrackFitting.pixelTrackProducerFromSoA_cfi import pixelTrackProducerFromSoA as _pixelTrackProducerFromSoA
+    process.hltPixelTracks = _pixelTrackProducerFromSoA.clone(
+        beamSpot = "hltOnlineBeamSpot",
+        pixelRecHitLegacySrc = "hltSiPixelRecHits",
+        #trackSrc = "hltPixelTracksSoA"
+        trackSrc = "hltPTTSONIC",
+        suppressTracks = True
+    )
+
+
+    # referenced in process.HLTRecopixelvertexingTask
+    if hasHLTPixelVertexReco:
+
+        # convert the pixel vertices from SoA to legacy format
+        from RecoPixelVertexing.PixelVertexFinding.pixelVertexFromSoA_cfi import pixelVertexFromSoA as _pixelVertexFromSoA
+        process.hltPixelVertices = _pixelVertexFromSoA.clone(
+            #src = "hltPixelVerticesSoA",
+            src = "hltPTTSONIC",
+            TrackCollection = "hltPixelTracks",
+            beamSpot = "hltOnlineBeamSpot"
+        )
+
+
+    # Tasks and Sequences
+    if 'HLTRecoPixelTracksTask' in process.__dict__ and not isinstance(process.HLTRecoPixelTracksTask, cms.Task):
+        raise Exception('unsupported configuration: "process.HLTRecoPixelTracksTask" already exists, but it is not a Task')
+
+    process.HLTRecoPixelTracksTask = cms.Task(
+          process.hltPixelTracksTrackingRegions,            # from the original sequence
+          process.hltPixelTracks)                           # pixel tracks on cpu, in legacy format
+
+    process.HLTRecoPixelTracksSequence = cms.Sequence(process.HLTRecoPixelTracksTask)
+
+    if hasHLTPixelVertexReco:
+        if 'HLTRecopixelvertexingTask' in process.__dict__ and not isinstance(process.HLTRecopixelvertexingTask, cms.Task):
+            raise Exception('unsupported configuration: "process.HLTRecopixelvertexingTask" already exists, but it is not a Task')
+
+        process.HLTRecopixelvertexingTask = cms.Task(
+              process.HLTRecoPixelTracksTask,
+              process.hltPixelVertices,                     # pixel vertices on cpu, in legacy format
+              process.hltTrimmedPixelVertices)              # from the original sequence
+
+        process.HLTRecopixelvertexingSequence = cms.Sequence(
+              process.hltPixelTracksFitter +                # not used here, kept for compatibility with legacy sequences
+              process.hltPixelTracksFilter,                 # not used here, kept for compatibility with legacy sequences
+              process.HLTRecopixelvertexingTask)
+
+
+    # done
+    return process
 
 # customisation for offloading the ECAL local reconstruction via CUDA if a supported gpu is present
 def customiseEcalLocalReconstruction(process):
