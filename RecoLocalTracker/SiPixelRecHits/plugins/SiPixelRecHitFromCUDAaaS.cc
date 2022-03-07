@@ -22,6 +22,7 @@
 #include "Geometry/Records/interface/TrackerDigiGeometryRecord.h"
 #include "Geometry/TrackerGeometryBuilder/interface/TrackerGeometry.h"
 #include "RecoLocalTracker/SiPixelRecHits/interface/pixelCPEforGPU.h"
+#include "Geometry/TrackerGeometryBuilder/interface/pixelTopology.h"
 
 class SiPixelRecHitFromCUDAaaS : public edm::stream::EDProducer<> {
 public:
@@ -40,6 +41,7 @@ private:
   const edm::EDPutTokenT<SiPixelRecHitCollection> rechitsPutToken_;            // legacy rechits
   const edm::EDPutTokenT<HMSstorage> hostPutToken_;
   uint32_t nHits_;
+  uint32_t nMaxModules_;
 };
 
 SiPixelRecHitFromCUDAaaS::SiPixelRecHitFromCUDAaaS(const edm::ParameterSet& iConfig)
@@ -61,18 +63,22 @@ void SiPixelRecHitFromCUDAaaS::produce(edm::Event& iEvent, edm::EventSetup const
   edm::Handle<SiPixelRecHitsSoA> hits     = iEvent.getHandle(hitsToken_);
   nHits_ = hits->size();
 
-  auto hmsp = std::make_unique<uint32_t[]>(gpuClustering::maxNumModules + 1);
+  // hard code this to be phase1 numberOfModules
+  // would need to be changed for the phase2 scenario
+  nMaxModules_ = phase1PixelTopology::numberOfModules;
+
+  auto hmsp = std::make_unique<uint32_t[]>(nMaxModules_ + 1);
   SiPixelRecHitCollection output;
-  output.reserve(gpuClustering::maxNumModules, nHits_);
+  output.reserve(nMaxModules_, nHits_);
 
   if (0 == nHits_) {
     iEvent.emplace(rechitsPutToken_, std::move(output));
     iEvent.emplace(hostPutToken_, std::move(hmsp));
     return;
   }
-  output.reserve(gpuClustering::maxNumModules, nHits_);
-  //unsigned nArr = nHits_ < gpuClustering::maxNumModules ? nHits_ : gpuClustering::maxNumModules;
-  std::copy(hits->hitsVector().data(),hits->hitsVector().data() + gpuClustering::maxNumModules+1, hmsp.get());
+  output.reserve(nMaxModules_, nHits_);
+  //unsigned nArr = nHits_ < nMaxModules_ ? nHits_ : gpuClustering::nMaxModules_;
+  std::copy(hits->hitsVector().data(),hits->hitsVector().data() + nMaxModules_ +1, hmsp.get());
 
   iEvent.emplace(hostPutToken_, std::move(hmsp));
 
