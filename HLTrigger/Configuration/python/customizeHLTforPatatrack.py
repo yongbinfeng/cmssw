@@ -278,7 +278,7 @@ def customisePixelLocalReconstruction(process):
 
 
 # customisation for running the "Patatrack" pixel local reconstruction
-def customisePixelLocalReconstructionAAS(process):
+def customisePixelLocalReconstructionAAS(process, grpcport=8001):
 
     print("running Patatrack as-a-Service")
 
@@ -299,7 +299,7 @@ def customisePixelLocalReconstructionAAS(process):
         cms.PSet(
             name = cms.untracked.string("default"),
             address = cms.untracked.string("localhost"),
-            port = cms.untracked.uint32(8001),
+            port = cms.untracked.uint32(grpcport),
         )
     )
     from RecoBTag.ONNXRuntime.patatrack_cff import patatrackSONIC as pttSONIC
@@ -1052,4 +1052,19 @@ def consumeCPULegacyProducts(process):
     process = _addConsumerPath(process)
 
     # done
+    return process
+
+def forceECALToCPU(process):
+    # trick: change all the cuda options to cpu on all the ECAL-related SwitchProducers
+    process.hltEcalDigis.cuda = process.hltEcalDigis.cpu.clone()
+
+    process.hltEcalRecHit.cuda = process.hltEcalRecHit.cpu.clone()
+
+    process.hltEcalUncalibRecHit.cuda = process.hltEcalUncalibRecHit.cpu.clone()
+
+    return process
+
+def forceHCALToCPU(process):
+    process.hltHbhereco.cuda = process.hltHbhereco.cpu.clone()
+
     return process
