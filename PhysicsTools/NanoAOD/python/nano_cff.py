@@ -113,7 +113,7 @@ nanoSequenceCommon = cms.Sequence(
         isoTrackSequence + jetLepSequence + # must be after all the leptons
         linkedObjects  +
         jetTables + muonTables + tauTables + boostedTauTables + electronTables + lowPtElectronTables + photonTables +  globalTables +vertexTables+ metTables+simpleCleanerTable + isoTrackTables
-        + pfCandidatesTable
+        + puppiChg + pfCandidatesTable
         )
 #remove boosted tau from previous eras
 (run2_miniAOD_80XLegacy | run2_nanoAOD_92X | run2_nanoAOD_94XMiniAODv1 | run2_nanoAOD_94X2016 | run2_nanoAOD_94XMiniAODv2 | run2_nanoAOD_102Xv1 | run2_nanoAOD_106Xv1).toReplaceWith(nanoSequenceCommon, nanoSequenceCommon.copyAndExclude([boostedTauSequence, boostedTauTables]))
@@ -355,6 +355,10 @@ def nanoAOD_customizeCommon(process):
     makePuppiesFromMiniAOD(process,True)
     process.puppiNoLep.useExistingWeights = True
     process.puppi.useExistingWeights = True
+    process.puppiChg.useExistingWeights = False
+
+    print("process.puppiChg.useExistingWeights" , process.puppiChg.useExistingWeights)
+
     run2_nanoAOD_106Xv1.toModify(process.puppiNoLep, useExistingWeights = False)
     run2_nanoAOD_106Xv1.toModify(process.puppi, useExistingWeights = False)
     process = nanoAOD_activateVID(process)

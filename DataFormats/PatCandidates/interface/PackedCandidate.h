@@ -38,8 +38,8 @@ public:
       : packedPt_(0), packedEta_(0), packedPhi_(0), packedM_(0), packedDxy_(0),
         packedDz_(0), packedDPhi_(0), packedDEta_(0), packedDTrkPt_(0),
         packedCovariance_(), packedPuppiweight_(0),
-        packedPuppiweightNoLepDiff_(0), rawCaloFraction_(0),
-        rawHcalFraction_(0), caloFraction_(0), hcalFraction_(0), packedTime_(0),
+        packedPuppiweightNoLepDiff_(0), packedPuppiweightChgDiff_(0), packedAlpha_(0), packedAlphaMed_(0), packedAlphaRMS_(0),
+		rawCaloFraction_(0),rawHcalFraction_(0), caloFraction_(0), hcalFraction_(0), packedTime_(0),
         packedTimeError_(0), isIsolatedChargedHadron_(false),
         p4_(new PolarLorentzVector(0, 0, 0, 0)),
         p4c_(new LorentzVector(0, 0, 0, 0)), vertex_(new Point(0, 0, 0)),
@@ -51,7 +51,8 @@ public:
   explicit PackedCandidate(const reco::Candidate &c,
                            const reco::VertexRefProd &pvRefProd,
                            reco::VertexRef::key_type pvRefKey)
-      : packedPuppiweight_(0), packedPuppiweightNoLepDiff_(0),
+      : packedPuppiweight_(0), packedPuppiweightNoLepDiff_(0), packedPuppiweightChgDiff_(0),
+	    packedAlpha_(0), packedAlphaMed_(0), packedAlphaRMS_(0),
         rawCaloFraction_(0), rawHcalFraction_(0), caloFraction_(0),
         hcalFraction_(0), packedTime_(0), packedTimeError_(0),
         isIsolatedChargedHadron_(false),
@@ -68,7 +69,8 @@ public:
                            float trkPt, float etaAtVtx, float phiAtVtx,
                            int pdgId, const reco::VertexRefProd &pvRefProd,
                            reco::VertexRef::key_type pvRefKey)
-      : packedPuppiweight_(0), packedPuppiweightNoLepDiff_(0),
+      : packedPuppiweight_(0), packedPuppiweightNoLepDiff_(0), packedPuppiweightChgDiff_(0),
+	    packedAlpha_(0), packedAlphaMed_(0), packedAlphaRMS_(0),
         rawCaloFraction_(0), rawHcalFraction_(0), caloFraction_(0),
         hcalFraction_(0), packedTime_(0), packedTimeError_(0),
         isIsolatedChargedHadron_(false), p4_(new PolarLorentzVector(p4)),
@@ -91,7 +93,8 @@ public:
                            float trkPt, float etaAtVtx, float phiAtVtx,
                            int pdgId, const reco::VertexRefProd &pvRefProd,
                            reco::VertexRef::key_type pvRefKey)
-      : packedPuppiweight_(0), packedPuppiweightNoLepDiff_(0),
+      : packedPuppiweight_(0), packedPuppiweightNoLepDiff_(0), packedPuppiweightChgDiff_(0),
+	    packedAlpha_(0), packedAlphaMed_(0), packedAlphaRMS_(0),
         rawCaloFraction_(0), rawHcalFraction_(0), caloFraction_(0),
         hcalFraction_(0), packedTime_(0), packedTimeError_(0),
         isIsolatedChargedHadron_(false),
@@ -120,6 +123,10 @@ public:
         packedCovariance_(iOther.packedCovariance_),
         packedPuppiweight_(iOther.packedPuppiweight_),
         packedPuppiweightNoLepDiff_(iOther.packedPuppiweightNoLepDiff_),
+		packedPuppiweightChgDiff_(iOther.packedPuppiweightChgDiff_),
+		packedAlpha_(iOther.packedAlpha_),
+		packedAlphaMed_(iOther.packedAlphaMed_),
+		packedAlphaRMS_(iOther.packedAlphaRMS_),
         rawCaloFraction_(iOther.rawCaloFraction_),
         rawHcalFraction_(iOther.rawHcalFraction_),
         caloFraction_(iOther.caloFraction_),
@@ -151,6 +158,10 @@ public:
         packedCovariance_(iOther.packedCovariance_),
         packedPuppiweight_(iOther.packedPuppiweight_),
         packedPuppiweightNoLepDiff_(iOther.packedPuppiweightNoLepDiff_),
+		packedPuppiweightChgDiff_(iOther.packedPuppiweightChgDiff_),
+		packedAlpha_(iOther.packedAlpha_),
+        packedAlphaMed_(iOther.packedAlphaMed_),
+        packedAlphaRMS_(iOther.packedAlphaRMS_),
         rawCaloFraction_(iOther.rawCaloFraction_),
         rawHcalFraction_(iOther.rawHcalFraction_),
         caloFraction_(iOther.caloFraction_),
@@ -186,6 +197,10 @@ public:
     packedCovariance_ = iOther.packedCovariance_;
     packedPuppiweight_ = iOther.packedPuppiweight_;
     packedPuppiweightNoLepDiff_ = iOther.packedPuppiweightNoLepDiff_;
+	packedPuppiweightChgDiff_ = iOther.packedPuppiweightChgDiff_;
+	packedAlpha_ = iOther.packedAlpha_;
+    packedAlphaMed_ = iOther.packedAlphaMed_;
+    packedAlphaRMS_ = iOther.packedAlphaRMS_;
     rawCaloFraction_ = iOther.rawCaloFraction_;
     rawHcalFraction_ = iOther.rawHcalFraction_;
     caloFraction_ = iOther.caloFraction_;
@@ -264,6 +279,10 @@ public:
     packedCovariance_ = iOther.packedCovariance_;
     packedPuppiweight_ = iOther.packedPuppiweight_;
     packedPuppiweightNoLepDiff_ = iOther.packedPuppiweightNoLepDiff_;
+	packedPuppiweightChgDiff_ = iOther.packedPuppiweightChgDiff_;
+	packedAlpha_ = iOther.packedAlpha_;
+    packedAlphaMed_ = iOther.packedAlphaMed_;
+    packedAlphaRMS_ = iOther.packedAlphaRMS_;
     rawCaloFraction_ = iOther.rawCaloFraction_;
     rawHcalFraction_ = iOther.rawHcalFraction_;
     caloFraction_ = iOther.caloFraction_;
@@ -856,8 +875,18 @@ public:
   void setPuppiWeight(float p,
                       float p_nolep = 0.0); /// Set both weights at once (with
                                             /// option for only full PUPPI)
+  void setPuppiWeightChg(float p_chg); // set puppi weights for charged particles
   float puppiWeight() const;                /// Weight from full PUPPI
   float puppiWeightNoLep() const; /// Weight from PUPPI removing leptons
+  float puppiWeightChg() const; // weight for charged, calculated in the same way as neutral particles
+
+  // PUPPI parameters
+  void setAlpha(float alpha);
+  void setAlphaMed(float alphamed);
+  void setAlphaRMS(float alpharms);
+  float alpha() const;
+  float alphaMed() const;
+  float alphaRMS() const;
 
   // for the neutral fractions
   void
@@ -992,6 +1021,10 @@ protected:
   uint8_t packedPuppiweight_;
   int8_t packedPuppiweightNoLepDiff_; // storing the DIFFERENCE of (all - "no
                                       // lep") for compression optimization
+  int8_t packedPuppiweightChgDiff_; // storing the DIFFERENCE. similar to PUPPI weight NoLep
+  uint16_t packedAlpha_;
+  uint16_t packedAlphaMed_;
+  uint16_t packedAlphaRMS_;
   uint8_t rawCaloFraction_;
   int8_t rawHcalFraction_;
   uint8_t caloFraction_;

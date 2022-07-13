@@ -413,6 +413,11 @@ void pat::PackedCandidate::setPuppiWeight(float p, float p_nolep) {
       std::numeric_limits<int8_t>::max() * (p_nolep - p);
 }
 
+void pat::PackedCandidate::setPuppiWeightChg(float pchg) {
+  float puppiw = this->puppiWeight();
+  packedPuppiweightChgDiff_ = std::numeric_limits<int8_t>::max() * (pchg - puppiw);
+}
+
 float pat::PackedCandidate::puppiWeight() const {
   return 1.f * packedPuppiweight_ / std::numeric_limits<uint8_t>::max();
 }
@@ -421,6 +426,39 @@ float pat::PackedCandidate::puppiWeightNoLep() const {
   return 1.f * packedPuppiweightNoLepDiff_ /
              std::numeric_limits<int8_t>::max() +
          1.f * packedPuppiweight_ / std::numeric_limits<uint8_t>::max();
+}
+
+float pat::PackedCandidate::puppiWeightChg() const {
+  return 1.f * packedPuppiweightChgDiff_ / 
+              std::numeric_limits<int8_t>::max() + 
+         1.f * packedPuppiweight_ / std::numeric_limits<uint8_t>::max();
+}
+
+void pat::PackedCandidate::setAlpha(float alpha) {
+  packedAlpha_ = MiniFloatConverter::float32to16(alpha);
+}
+
+void pat::PackedCandidate::setAlphaMed(float alphamed) {
+  packedAlphaMed_ = MiniFloatConverter::float32to16(alphamed);
+}
+
+void pat::PackedCandidate::setAlphaRMS(float alpharms) {
+  packedAlphaRMS_ = MiniFloatConverter::float32to16(alpharms);
+}
+
+float pat::PackedCandidate::alpha() const {
+  float alpha = MiniFloatConverter::float16to32(packedAlpha_);
+  return alpha;
+}
+
+float pat::PackedCandidate::alphaMed() const {
+  float alphamed = MiniFloatConverter::float16to32(packedAlphaMed_);
+  return alphamed;
+}
+
+float pat::PackedCandidate::alphaRMS() const {
+  float alpharms = MiniFloatConverter::float16to32(packedAlphaRMS_);
+  return alpharms;
 }
 
 void pat::PackedCandidate::setRawCaloFraction(float p) {

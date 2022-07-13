@@ -61,6 +61,7 @@ private:
 	bool fClonePackedCands;
 	int fVtxNdofCut;
 	double fVtxZCut;
+	bool fUseWeightChg;
 	std::unique_ptr<PuppiContainer> fPuppiContainer;
 	std::vector<RecoObj> fRecoObjCollection;
         std::unique_ptr< PFOutputCollection >          fPuppiCandidates;

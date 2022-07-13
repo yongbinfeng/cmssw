@@ -42,6 +42,7 @@ def makePuppiesFromMiniAOD( process, createScheduledSequence=False ):
     process.puppi.clonePackedCands = cms.bool(True)
     process.puppi.vertexName = cms.InputTag('offlineSlimmedPrimaryVertices')
     process.puppi.useExistingWeights = cms.bool(True)
+
     process.pfNoLepPUPPI = cms.EDFilter("CandPtrSelector", src = cms.InputTag("packedPFCandidates"), cut =  cms.string("abs(pdgId) != 13 && abs(pdgId) != 11 && abs(pdgId) != 15"))
     task.add(process.pfNoLepPUPPI)
     process.pfLeptonsPUPPET   = cms.EDFilter("CandPtrSelector", src = cms.InputTag("packedPFCandidates"), cut = cms.string("abs(pdgId) == 13 || abs(pdgId) == 11 || abs(pdgId) == 15"))
@@ -52,6 +53,7 @@ def makePuppiesFromMiniAOD( process, createScheduledSequence=False ):
     process.puppiNoLep.useExistingWeights = cms.bool(True)
     process.puppiMerged = cms.EDProducer("CandViewMerger",src = cms.VInputTag( 'puppiNoLep','pfLeptonsPUPPET'))
     task.add(process.puppiMerged)
+
     process.load('CommonTools.PileupAlgos.PhotonPuppi_cff')
     task.add(process.puppiPhoton)
     addToProcessAndTask('puppiForMET', process.puppiPhoton.clone(), process, task)

@@ -38,6 +38,8 @@ PuppiProducer::PuppiProducer(const edm::ParameterSet& iConfig) {
   fClonePackedCands       = iConfig.getParameter<bool>("clonePackedCands");
   fVtxNdofCut = iConfig.getParameter<int>("vtxNdofCut");
   fVtxZCut = iConfig.getParameter<double>("vtxZCut");
+  fUseWeightChg = iConfig.getParameter<bool>("useWeightChg");
+
   fPuppiContainer = std::unique_ptr<PuppiContainer> ( new PuppiContainer(iConfig) );
 
   tokenPFCandidates_
@@ -68,7 +70,6 @@ PuppiProducer::~PuppiProducer(){
 }
 // ------------------------------------------------------------------------------------------
 void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
-
   // Get PFCandidate Collection
   edm::Handle<CandidateView> hPFProduct;
   iEvent.getByToken(tokenPFCandidates_,hPFProduct);
@@ -216,10 +217,21 @@ void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
 
   std::vector<double> lWeights;
   std::vector<PuppiCandidate> lCandidates;
+  std::vector<double> lAlphas;
+  std::vector<double> lAlphasMed;
+  std::vector<double> lAlphasRMS;
+  std::cout << "start preparing weights " << fUseExistingWeights << std::endl;
+  std::cout << "fUseWeightChg " << fUseWeightChg << std::endl;
+  std::cout << "useWeightsNoLep" << fUseWeightsNoLep << std::endl;
   if (!fUseExistingWeights){
     //Compute the weights and get the particles
+    std::cout << "no using existing weights " << std::endl;
     lWeights = fPuppiContainer->puppiWeights();
     lCandidates = fPuppiContainer->puppiParticles();
+    lAlphas = fPuppiContainer->puppiAlphas();
+    lAlphasMed = fPuppiContainer->puppiAlphasMed();
+    lAlphasRMS = fPuppiContainer->puppiAlphasRMS();
+    std::cout << "size weights " <<  lWeights.size() << " alphas size " << lAlphas.size() << " lAlphasMed size " << lAlphasMed.size() << " rms size " << lAlphasMed.size() << std::endl;
   }
   else{
     //Use the existing weights
@@ -233,6 +245,7 @@ void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
       }
       else{
         if (fUseWeightsNoLep){ curpupweight = lPack->puppiWeightNoLep(); }
+        else if (fUseWeightChg) {curpupweight = lPack->puppiWeightChg(); }
         else{ curpupweight = lPack->puppiWeight();  }
       }
       lWeights.push_back(curpupweight);
@@ -295,7 +308,15 @@ void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
       auto const& puppiMatched = lCandidates[iPuppiMatched];
       pVec.SetPxPyPzE(puppiMatched.px,puppiMatched.py,puppiMatched.pz,puppiMatched.e);
       if(fClonePackedCands && (!fUseExistingWeights)) {
-        if(fPuppiForLeptons)
+        if(fUseWeightChg) {
+          std::cout << "puppi weight " << lWeights[val] << " alpha " << lAlphas[val] << " med " << lAlphasMed[val] << std::endl;
+          pCand->setPuppiWeightChg(lWeights[val]);
+          pCand->setAlpha(lAlphas[val]);
+          pCand->setAlphaMed(lAlphasMed[val]);
+          pCand->setAlphaRMS(lAlphasRMS[val]);
+          //std::cout << "puppi weight " << pCand->puppiWeight() << " nolep " << pCand->puppiWeightNoLep() << " chg " << pCand->puppiWeightChg() << std::endl;
+        }
+        else if(fPuppiForLeptons)
           pCand->setPuppiWeight(pCand->puppiWeight(),lWeights[val]);
         else
           pCand->setPuppiWeight(lWeights[val],pCand->puppiWeightNoLep());
@@ -309,7 +330,11 @@ void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
     puppiP4s.push_back( pVec );
 
     if (fUseExistingWeights || fClonePackedCands) {
-      pCand->setP4(pVec);
+      if (!fUseWeightChg) {
+        // when running the reprocessing for charged puppi weights, do not rescale the particle p4s;
+        // this will be done in the downstream processing
+        pCand->setP4(pVec);
+      }
       pCand->setSourceCandidatePtr( aCand.sourceCandidatePtr(0) );
       fPackedPuppiCandidates->push_back(*pCand);
     } else {
@@ -398,6 +423,7 @@ void PuppiProducer::fillDescriptions(edm::ConfigurationDescriptions& description
   desc.add<bool>("invertPuppi", false);
   desc.add<bool>("useExp", false);
   desc.add<double>("MinPuppiWeight", .01);
+  desc.add<bool>("useWeightChg", false);
 
   PuppiAlgo::fillDescriptionsPuppiAlgo(desc);
 

@@ -1,8 +1,18 @@
 import FWCore.ParameterSet.Config as cms
 from PhysicsTools.NanoAOD.common_cff import *
 
+puppiChg = cms.EDProducer("PuppiProducer",
+    candName = cms.InputTag('packedPFCandidates'),
+    clonePackedCands = cms.bool(True),
+    vertexName = cms.InputTag('offlineSlimmedPrimaryVertices'),
+    applyCHS = cms.bool(False),
+    useWeightChg = cms.bool(True),
+    useExistingWeights = cms.bool(False),
+)
+
 pfCandidatesTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
-    src = cms.InputTag("packedPFCandidates"),
+    #src = cms.InputTag("packedPFCandidates"),
+    src = cms.InputTag("puppiChg"),
     cut = cms.string(""), # filtered already above
     name = cms.string("PF"),
     doc  = cms.string("PF candidates"),
@@ -17,6 +27,10 @@ pfCandidatesTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
         fromPV = Var("fromPV", int, doc="isolated track comes from PV"),
         puppiWeight = Var("puppiWeight", float, doc="PUPPI weight",precision=10),
         puppiWeightNoLep = Var("puppiWeightNoLep", float, doc="PUPPI weight (no lep)",precision=10),
+        puppiWeightChg = Var("puppiWeightChg", float, doc="PUPPI weight (chg)",precision=10),
+        alpha = Var("alpha", float, doc="Alpha for PUPPI weight", precision=10),
+        alphaMed = Var("alphaMed", float, doc="Alpha med for PUPPI weight", precision=10),
+        alphaRMS = Var("alphaRMS", float, doc="Alpha RMS for PUPPI weight", precision=10),
         status = Var("status", int, doc="Quality flag of PF cand"),
         trkChi2 = Var("?hasTrackDetails()?pseudoTrack().normalizedChi2():-1", float, doc="normalized trk chi2", precision=10),
         vertexChi2 = Var("vertexChi2", float, doc="vertexChi2 of PF cand"),

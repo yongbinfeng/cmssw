@@ -340,7 +340,11 @@
   <class name="pat::PackedCandidate::PackedCovariance" ClassVersion="3">
    <version ClassVersion="3" checksum="3320406063"/>
   </class>
-  <class name="pat::PackedCandidate" ClassVersion="34">
+  <class name="pat::PackedCandidate" ClassVersion="38">
+   <version ClassVersion="38" checksum="3250310296"/>
+   <version ClassVersion="37" checksum="553652957"/>
+   <version ClassVersion="36" checksum="3439859875"/>
+   <version ClassVersion="35" checksum="3073807894"/>
    <version ClassVersion="34" checksum="3953181632"/>
    <version ClassVersion="33" checksum="1092680546"/>
    <version ClassVersion="32" checksum="926869123"/>
@@ -422,6 +426,30 @@
    target="packedPuppiweightNoLepDiff_" include="DataFormats/Math/interface/liblogintpack.h">
    <![CDATA[
             packedPuppiweightNoLepDiff_ = std::numeric_limits<int8_t>::max()*(logintpack::unpack8logClosed(onfile.packedPuppiweightNoLepDiff_+onfile.packedPuppiweight_,-2,0,64)/2. - logintpack::unpack8logClosed(onfile.packedPuppiweight_,-2,0,64)/2.);
+   ]]>
+   </ioread>
+   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlpha_" version="[-37]" targetClass="pat::PackedCandidate"
+   target="packedAlpha_">
+   <![CDATA[
+            packedAlpha_ = onfile.packedAlpha_;
+   ]]>
+   </ioread>
+   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlphaMed_" version="[-37]" targetClass="pat::PackedCandidate"
+   target="packedAlphaMed_">
+   <![CDATA[
+            packedAlphaMed_ = onfile.packedAlphaMed_;
+   ]]>
+   </ioread>
+   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlphaRMS_;" version="[-37]" targetClass="pat::PackedCandidate"
+   target="packedAlphaRMS_">
+   <![CDATA[
+            packedAlphaRMS_ = onfile.packedAlphaRMS_;
+   ]]>
+   </ioread>
+  <ioread sourceClass="pat::PackedCandidate" source="int8_t packedPuppiweightChgDiff_; int8_t packedPuppiweight_" version="[-32]" targetClass="pat::PackedCandidate"
+   target="packedPuppiweightChgDiff_" include="DataFormats/Math/interface/liblogintpack.h">
+   <![CDATA[
+            packedPuppiweightChgDiff_ = std::numeric_limits<int8_t>::max()*(logintpack::unpack8logClosed(onfile.packedPuppiweightChgDiff_+onfile.packedPuppiweight_,-2,0,64)/2. - logintpack::unpack8logClosed(onfile.packedPuppiweight_,-2,0,64)/2.);
    ]]>
    </ioread>
   <ioread sourceClass="pat::PackedCandidate" source="int8_t hcalFraction_; int pdgId_" version="[-33]" targetClass="pat::PackedCandidate" target="rawHcalFraction_,hcalFraction_,pdgId_">
