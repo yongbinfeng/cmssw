@@ -220,18 +220,18 @@ void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
   std::vector<double> lAlphas;
   std::vector<double> lAlphasMed;
   std::vector<double> lAlphasRMS;
-  std::cout << "start preparing weights " << fUseExistingWeights << std::endl;
-  std::cout << "fUseWeightChg " << fUseWeightChg << std::endl;
-  std::cout << "useWeightsNoLep" << fUseWeightsNoLep << std::endl;
+  //std::cout << "start preparing weights " << fUseExistingWeights << std::endl;
+  //std::cout << "fUseWeightChg " << fUseWeightChg << std::endl;
+  //std::cout << "useWeightsNoLep" << fUseWeightsNoLep << std::endl;
   if (!fUseExistingWeights){
     //Compute the weights and get the particles
-    std::cout << "no using existing weights " << std::endl;
+    //std::cout << "no using existing weights " << std::endl;
     lWeights = fPuppiContainer->puppiWeights();
     lCandidates = fPuppiContainer->puppiParticles();
     lAlphas = fPuppiContainer->puppiAlphas();
     lAlphasMed = fPuppiContainer->puppiAlphasMed();
     lAlphasRMS = fPuppiContainer->puppiAlphasRMS();
-    std::cout << "size weights " <<  lWeights.size() << " alphas size " << lAlphas.size() << " lAlphasMed size " << lAlphasMed.size() << " rms size " << lAlphasMed.size() << std::endl;
+    //std::cout << "size weights " <<  lWeights.size() << " alphas size " << lAlphas.size() << " lAlphasMed size " << lAlphasMed.size() << " rms size " << lAlphasMed.size() << std::endl;
   }
   else{
     //Use the existing weights
@@ -309,12 +309,11 @@ void PuppiProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
       pVec.SetPxPyPzE(puppiMatched.px,puppiMatched.py,puppiMatched.pz,puppiMatched.e);
       if(fClonePackedCands && (!fUseExistingWeights)) {
         if(fUseWeightChg) {
-          std::cout << "puppi weight " << lWeights[val] << " alpha " << lAlphas[val] << " med " << lAlphasMed[val] << std::endl;
+          //std::cout << "puppi weight Chg " << lWeights[val] << " weight " << pCand->puppiWeight() << " nolep " << pCand->puppiWeightNoLep() << " chg " << pCand->puppiWeightChg() << " alpha " << lAlphas[val] << " med " << lAlphasMed[val] << std::endl;
           pCand->setPuppiWeightChg(lWeights[val]);
           pCand->setAlpha(lAlphas[val]);
           pCand->setAlphaMed(lAlphasMed[val]);
           pCand->setAlphaRMS(lAlphasRMS[val]);
-          //std::cout << "puppi weight " << pCand->puppiWeight() << " nolep " << pCand->puppiWeightNoLep() << " chg " << pCand->puppiWeightChg() << std::endl;
         }
         else if(fPuppiForLeptons)
           pCand->setPuppiWeight(pCand->puppiWeight(),lWeights[val]);
