@@ -428,19 +428,19 @@
             packedPuppiweightNoLepDiff_ = std::numeric_limits<int8_t>::max()*(logintpack::unpack8logClosed(onfile.packedPuppiweightNoLepDiff_+onfile.packedPuppiweight_,-2,0,64)/2. - logintpack::unpack8logClosed(onfile.packedPuppiweight_,-2,0,64)/2.);
    ]]>
    </ioread>
-   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlpha_" version="[-37]" targetClass="pat::PackedCandidate"
+   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlpha_" version="[37-]" targetClass="pat::PackedCandidate"
    target="packedAlpha_">
    <![CDATA[
             packedAlpha_ = onfile.packedAlpha_;
    ]]>
    </ioread>
-   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlphaMed_" version="[-37]" targetClass="pat::PackedCandidate"
+   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlphaMed_" version="[37-]" targetClass="pat::PackedCandidate"
    target="packedAlphaMed_">
    <![CDATA[
             packedAlphaMed_ = onfile.packedAlphaMed_;
    ]]>
    </ioread>
-   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlphaRMS_;" version="[-37]" targetClass="pat::PackedCandidate"
+   <ioread sourceClass="pat::PackedCandidate" source="uint16_t packedAlphaRMS_;" version="[37-]" targetClass="pat::PackedCandidate"
    target="packedAlphaRMS_">
    <![CDATA[
             packedAlphaRMS_ = onfile.packedAlphaRMS_;
