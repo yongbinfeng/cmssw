@@ -13,6 +13,7 @@ deepMETSonicProducer = cms.EDProducer("DeepMETSonicProducer",
         allowedTries = cms.untracked.uint32(0),
         useSharedMemory = cms.untracked.bool(True),
         compression = cms.untracked.string(""),
+        #preferredServer = cms.untracked.string("triton01"),
     ),
     pf_src = cms.InputTag("packedPFCandidates"),
 )

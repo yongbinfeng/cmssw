@@ -34,6 +34,7 @@ particleNetSonicTriton.toReplaceWith(pfParticleNetJetTags, _particleNetSonicJetT
         allowedTries = cms.untracked.uint32(0),
         useSharedMemory = cms.untracked.bool(True),
         compression = cms.untracked.string(""),
+        #preferredServer = cms.untracked.string("triton01"),
     ),
     flav_names = pfParticleNetJetTags.flav_names,
 ))
@@ -65,6 +66,7 @@ particleNetSonicTriton.toReplaceWith(pfMassDecorrelatedParticleNetJetTags, _part
         modelVersion = cms.string(""),
         verbose = cms.untracked.bool(False),
         allowedTries = cms.untracked.uint32(0),
+        #preferredServer = cms.untracked.string("triton01"),
     ),
     flav_names = pfMassDecorrelatedParticleNetJetTags.flav_names,
 ))
@@ -95,6 +97,7 @@ particleNetSonicTriton.toReplaceWith(pfParticleNetMassRegressionJetTags, _partic
         modelVersion = cms.string(""),
         verbose = cms.untracked.bool(False),
         allowedTries = cms.untracked.uint32(0),
+        #preferredServer = cms.untracked.string("triton01"),
     ),
     flav_names = pfParticleNetMassRegressionJetTags.flav_names,
 ))

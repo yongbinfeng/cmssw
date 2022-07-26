@@ -223,7 +223,7 @@ void TritonService::preBeginJob(edm::PathsAndConsumesOfModulesBase const&, edm::
   }
 
   //assemble server start command
-  std::string command("cmsTriton -P -1 -p " + pid_);
+  std::string command("cmsTriton -P " + std::to_string(fallbackOpts_.port) + " -p " + pid_);
   if (fallbackOpts_.debug)
     command += " -c";
   if (fallbackOpts_.verbose)
@@ -264,6 +264,8 @@ void TritonService::preBeginJob(edm::PathsAndConsumesOfModulesBase const&, edm::
   if (verbose_)
     edm::LogInfo("TritonService") << command;
 
+  std::cout << "command to run the server " << command << std::endl;
+
   //mark as started before executing in case of ctrl+c while command is running
   startedFallback_ = true;
   const auto& [output, rv] = execSys(command);
@@ -273,16 +275,19 @@ void TritonService::preBeginJob(edm::PathsAndConsumesOfModulesBase const&, edm::
     throw cms::Exception("FallbackFailed") << "Starting the fallback server failed with exit code " << rv;
 
   //get the port
-  const std::string& portIndicator("CMS_TRITON_GRPC_PORT: ");
-  //find last instance in log in case multiple ports were tried
-  auto pos = output.rfind(portIndicator);
-  if (pos != std::string::npos) {
-    auto pos2 = pos + portIndicator.size();
-    auto pos3 = output.find('\n', pos2);
-    const auto& portNum = output.substr(pos2, pos3 - pos2);
-    server.url += ":" + portNum;
+  if (fallbackOpts_.port==-1) {
+    const std::string& portIndicator("CMS_TRITON_GRPC_PORT: ");
+    //find last instance in log in case multiple ports were tried
+    auto pos = output.rfind(portIndicator);
+    if (pos != std::string::npos) {
+      auto pos2 = pos + portIndicator.size();
+      auto pos3 = output.find('\n', pos2);
+      const auto& portNum = output.substr(pos2, pos3 - pos2);
+      server.url += ":" + portNum;
+    } else
+      throw cms::Exception("FallbackFailed") << "Unknown port for fallback server, log follows:\n" << output;
   } else
-    throw cms::Exception("FallbackFailed") << "Unknown port for fallback server, log follows:\n" << output;
+    server.url += ":" + std::to_string(fallbackOpts_.port+1); //grpc port is 1 after base (http) port
 }
 
 void TritonService::fillDescriptions(edm::ConfigurationDescriptions& descriptions) {
@@ -308,6 +313,7 @@ void TritonService::fillDescriptions(edm::ConfigurationDescriptions& description
   fallbackDesc.addUntracked<bool>("useGPU", false);
   fallbackDesc.addUntracked<int>("retries", -1);
   fallbackDesc.addUntracked<int>("wait", -1);
+  fallbackDesc.addUntracked<int>("port", -1);
   fallbackDesc.addUntracked<std::string>("instanceName", "");
   fallbackDesc.addUntracked<std::string>("tempDir", "");
   fallbackDesc.addUntracked<std::string>("imageName", "");

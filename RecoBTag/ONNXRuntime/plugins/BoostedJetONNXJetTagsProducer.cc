@@ -42,7 +42,7 @@ private:
 
   void produce(edm::Event &, const edm::EventSetup &) override;
 
-  void make_inputs(const reco::DeepBoostedJetTagInfo &taginfo);
+  void make_inputs(const reco::DeepBoostedJetTagInfo &taginfo, const unsigned int maxParticles, const unsigned int maxVertices);
 
   const edm::EDGetTokenT<TagInfoCollection> src_;
   std::vector<std::string> flav_names_;             // names of the output scores
@@ -53,7 +53,8 @@ private:
 
   FloatArrays data_;
 
-  bool debug_ = false;
+  bool debug_ = true;
+  constexpr static unsigned numParticleGroups_ = 3;
 };
 
 BoostedJetONNXJetTagsProducer::BoostedJetONNXJetTagsProducer(const edm::ParameterSet &iConfig, const ONNXRuntime *cache)
@@ -61,6 +62,8 @@ BoostedJetONNXJetTagsProducer::BoostedJetONNXJetTagsProducer(const edm::Paramete
       flav_names_(iConfig.getParameter<std::vector<std::string>>("flav_names")),
       debug_(iConfig.getUntrackedParameter<bool>("debugMode", false)) {
   ParticleNetConstructor(iConfig, true, input_names_, prep_info_map_, input_shapes_, input_sizes_, &data_);
+
+  std::cout << "start the constructor" << std::endl;
 
   if (debug_) {
     for (unsigned i = 0; i < input_names_.size(); ++i) {
@@ -124,7 +127,7 @@ void BoostedJetONNXJetTagsProducer::fillDescriptions(edm::ConfigurationDescripti
                                          "probQCDc",
                                          "probQCDothers",
                                      });
-  desc.addOptionalUntracked<bool>("debugMode", false);
+  desc.addOptionalUntracked<bool>("debugMode", true);
 
   descriptions.addWithDefaultLabel(desc);
 }
@@ -153,13 +156,22 @@ void BoostedJetONNXJetTagsProducer::produce(edm::Event &iEvent, const edm::Event
     }
   }
 
+  unsigned int maxParticles = 0;
+  unsigned int maxVertices = 0;
+  for (unsigned jet_n = 0; jet_n < tag_infos->size(); ++jet_n) {
+    maxParticles = std::max(maxParticles,
+                            static_cast<unsigned int>(((*tag_infos)[jet_n]).features().get("pfcand_etarel").size()));
+    maxVertices =
+        std::max(maxVertices, static_cast<unsigned int>(((*tag_infos)[jet_n]).features().get("sv_etarel").size()));
+  }
+
   for (unsigned jet_n = 0; jet_n < tag_infos->size(); ++jet_n) {
     const auto &taginfo = (*tag_infos)[jet_n];
     std::vector<float> outputs(flav_names_.size(), 0);  // init as all zeros
 
     if (!taginfo.features().empty()) {
       // convert inputs
-      make_inputs(taginfo);
+      make_inputs(taginfo, maxParticles, maxVertices);
       // run prediction and get outputs
       outputs = globalCache()->run(input_names_, data_, input_shapes_)[0];
       assert(outputs.size() == flav_names_.size());
@@ -190,31 +202,51 @@ void BoostedJetONNXJetTagsProducer::produce(edm::Event &iEvent, const edm::Event
   }
 }
 
-void BoostedJetONNXJetTagsProducer::make_inputs(const reco::DeepBoostedJetTagInfo &taginfo) {
+void BoostedJetONNXJetTagsProducer::make_inputs(const reco::DeepBoostedJetTagInfo &taginfo, const unsigned int maxParticles, const unsigned int maxVertices) {
+  std::cout << "start make inputs: maxParticles " << maxParticles << " vertices " << maxVertices << std::endl;
+  unsigned target;
   for (unsigned igroup = 0; igroup < input_names_.size(); ++igroup) {
+    if (igroup < numParticleGroups_) {
+      target = maxParticles;
+    } else {
+      target = maxVertices;
+    }
     const auto &group_name = input_names_[igroup];
     const auto &prep_params = prep_info_map_.at(group_name);
     auto &group_values = data_[igroup];
-    group_values.resize(input_sizes_[igroup]);
+    //group_values.resize(input_sizes_[igroup]);
+    target = std::clamp(target, prep_params.min_length, prep_params.max_length);
+    group_values.reserve(target);
     // first reset group_values to 0
-    std::fill(group_values.begin(), group_values.end(), 0);
+    //std::fill(group_values.begin(), group_values.end(), 0);
+
     unsigned curr_pos = 0;
     // transform/pad
     for (unsigned i = 0; i < prep_params.var_names.size(); ++i) {
       const auto &varname = prep_params.var_names[i];
       const auto &raw_value = taginfo.features().get(varname);
       const auto &info = prep_params.info(varname);
-      int insize = center_norm_pad(raw_value,
-                                   info.center,
-                                   info.norm_factor,
-                                   prep_params.min_length,
-                                   prep_params.max_length,
-                                   group_values,
-                                   curr_pos,
-                                   info.pad,
-                                   info.replace_inf_value,
-                                   info.lower_bound,
-                                   info.upper_bound);
+      //int insize = center_norm_pad(raw_value,
+      //                             info.center,
+      //                             info.norm_factor,
+      //                             prep_params.min_length,
+      //                             prep_params.max_length,
+      //                             group_values,
+      //                             curr_pos,
+      //                             info.pad,
+      //                             info.replace_inf_value,
+      //                             info.lower_bound,
+      //                             info.upper_bound);
+      int insize = center_norm_pad_halfRagged(raw_value,
+                                              info.center,
+                                              info.norm_factor,
+                                              target,
+                                              group_values,
+                                              curr_pos,
+                                              info.pad,
+                                              info.replace_inf_value,
+                                              info.lower_bound,
+                                              info.upper_bound);
       curr_pos += insize;
       if (i == 0 && (!input_shapes_.empty())) {
         input_shapes_[igroup][2] = insize;
@@ -222,14 +254,14 @@ void BoostedJetONNXJetTagsProducer::make_inputs(const reco::DeepBoostedJetTagInf
 
       if (debug_) {
         std::cout << " -- var=" << varname << ", center=" << info.center << ", scale=" << info.norm_factor
-                  << ", replace=" << info.replace_inf_value << ", pad=" << info.pad << std::endl;
+                  << ", replace=" << info.replace_inf_value << ", pad=" << info.pad << " size " << input_shapes_[igroup][2] << std::endl;
         for (unsigned i = curr_pos - insize; i < curr_pos; i++) {
           std::cout << group_values[i] << ",";
         }
         std::cout << std::endl;
       }
     }
-    group_values.resize(curr_pos);
+    //group_values.resize(curr_pos);
   }
 }
 
