@@ -1,6 +1,30 @@
 import FWCore.ParameterSet.Config as cms
 from PhysicsTools.NanoAOD.common_cff import *
 
+puppiCentral = cms.VPSet(
+                 cms.PSet(
+                  algoId           = cms.int32(5),  #0 is default Puppi
+                  useCharged       = cms.bool(True),
+                  applyLowPUCorr   = cms.bool(True),
+                  combOpt          = cms.int32(0),
+                  cone             = cms.double(0.4),
+                  rmsPtMin         = cms.double(0.1),
+                  rmsScaleFactor   = cms.double(1.0)
+                 )
+                )
+
+puppiForward = cms.VPSet(
+                cms.PSet(
+                 algoId         = cms.int32(5),  #0 is default Puppi
+                 useCharged     = cms.bool(False),
+                 applyLowPUCorr = cms.bool(True),
+                 combOpt        = cms.int32(0),
+                 cone           = cms.double(0.4),
+                 rmsPtMin       = cms.double(0.5),
+                 rmsScaleFactor = cms.double(1.0)
+                 )
+                )
+
 puppiChg = cms.EDProducer("PuppiProducer",
     candName = cms.InputTag('packedPFCandidates'),
     clonePackedCands = cms.bool(True),
@@ -8,6 +32,48 @@ puppiChg = cms.EDProducer("PuppiProducer",
     applyCHS = cms.bool(False),
     useWeightChg = cms.bool(True),
     useExistingWeights = cms.bool(False),
+    puppiDiagnostics = cms.bool(False),
+    puppiForLeptons = cms.bool(False),
+    UseFromPVLooseTight = cms.bool(False),
+    UseDeltaZCut   = cms.bool(True),
+    EtaMinUseDeltaZ = cms.double(2.4),
+    DeltaZCut      = cms.double(0.3),
+    NumOfPUVtxsForCharged = cms.uint32(2),
+    DeltaZCutForChargedFromPUVtxs = cms.double(0.2),
+    PtMaxCharged   = cms.double(20.),
+    EtaMaxCharged   = cms.double(99999.),
+    PtMaxNeutrals  = cms.double(200.),
+    PtMaxNeutralsStartSlope = cms.double(20.),
+    invertPuppi    = cms.bool  (False),
+    useExp         = cms.bool  (False),
+    MinPuppiWeight = cms.double(0.01),
+    useWeightsNoLep    = cms.bool(False),
+    vtxNdofCut     = cms.int32(4),
+    vtxZCut        = cms.double(24),
+    algos          = cms.VPSet(
+     cms.PSet(
+      etaMin = cms.vdouble(-0.01),
+      etaMax = cms.vdouble(2.5),
+      ptMin  = cms.vdouble(0.),
+      MinNeutralPt   = cms.vdouble(0.2),
+      MinNeutralPtSlope   = cms.vdouble(0.015),
+      RMSEtaSF = cms.vdouble(1.0),
+      MedEtaSF = cms.vdouble(1.0),
+      EtaMaxExtrap = cms.double(2.0),
+      puppiAlgos = puppiCentral
+     ),
+     cms.PSet(
+      etaMin              = cms.vdouble( 2.5,  3.0),
+      etaMax              = cms.vdouble( 3.0, 10.0),
+      ptMin               = cms.vdouble( 0.0,  0.0),
+      MinNeutralPt        = cms.vdouble( 1.7,  2.0),
+      MinNeutralPtSlope   = cms.vdouble(0.08, 0.08),
+      RMSEtaSF            = cms.vdouble(1.20, 0.95),
+      MedEtaSF            = cms.vdouble(0.90, 0.75),
+      EtaMaxExtrap        = cms.double( 2.0),
+      puppiAlgos = puppiForward
+     ),
+    )
 )
 
 pfCandidatesTable = cms.EDProducer("SimpleCandidateFlatTableProducer",
