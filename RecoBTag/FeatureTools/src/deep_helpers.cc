@@ -148,6 +148,30 @@ namespace btagbtvdeep {
     return target_length;
   }
 
+  int center_norm_pad_halfRaggedDirect(const std::vector<float> &input,
+                      float center,
+                      float norm_factor,
+                      unsigned target_length,
+                      std::vector<float> &datavec,
+                      int startval,
+                      float pad_value,
+                      float replace_inf_value,
+                      float min,
+                      float max) {
+    // do variable shifting/scaling/padding/clipping in one go
+
+    assert(min <= pad_value && pad_value <= max);
+
+    for (unsigned i = 0; i < target_length; ++i) {
+      if (i < input.size()) {
+        datavec[i + startval] = std::clamp((catch_infs(input[i], replace_inf_value) - center) * norm_factor, min, max);
+      } else {
+        datavec[i + startval] = pad_value;
+      }
+    }
+    return target_length;
+  }
+
   int center_norm_pad_halfRagged(const std::vector<float> &input,
                                  float center,
                                  float norm_factor,
@@ -213,7 +237,8 @@ namespace btagbtvdeep {
         if (doExtra && data_ != nullptr) {
           // create data storage with a fixed size vector initialized w/ 0
           const auto &len = input_sizes_.emplace_back(prep_params.max_length * prep_params.var_names.size());
-          data_->emplace_back(len, 0);
+          //data_->emplace_back(len, 0);
+          data_->emplace_back(std::vector<float>());
         }
       }
     } else {
@@ -241,7 +266,8 @@ namespace btagbtvdeep {
         if (doExtra && data_ != nullptr) {
           // create data storage with a fixed size vector initialized w/ 0
           const auto &len = input_sizes_.emplace_back(prep_params.max_length * prep_params.var_names.size());
-          data_->emplace_back(len, 0);
+          //data_->emplace_back(len, 0);
+          data_->emplace_back(std::vector<float>());
         }
       }
     }

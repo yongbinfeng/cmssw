@@ -51,8 +51,10 @@ TritonClient::TritonClient(const edm::ParameterSet& params, const std::string& d
     edm::LogInfo(fullDebugName_) << "Using server: " << server.url;
   //enforce sync mode for fallback CPU server to avoid contention
   //todo: could enforce async mode otherwise (unless mode was specified by user?)
-  if (serverType_ == TritonServerType::LocalCPU)
-    setMode(SonicMode::Sync);
+  if (serverType_ == TritonServerType::LocalCPU) {
+    std::cout << "running on local cpu servers " << std::endl;
+    //setMode(SonicMode::Sync);
+  }
 
   //connect to the server
   triton_utils::throwIfError(

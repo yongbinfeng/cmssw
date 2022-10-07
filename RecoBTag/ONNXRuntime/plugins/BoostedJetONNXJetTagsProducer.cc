@@ -42,7 +42,8 @@ private:
 
   void produce(edm::Event &, const edm::EventSetup &) override;
 
-  void make_inputs(const reco::DeepBoostedJetTagInfo &taginfo, const unsigned int maxParticles, const unsigned int maxVertices);
+  //void make_inputs(const reco::DeepBoostedJetTagInfo &taginfo, const unsigned int maxParticles, const unsigned int maxVertices);
+  void make_inputs(const std::vector<reco::DeepBoostedJetTagInfo>* tag_info, const unsigned int maxParticles, const unsigned int maxVertices);
 
   const edm::EDGetTokenT<TagInfoCollection> src_;
   std::vector<std::string> flav_names_;             // names of the output scores
@@ -53,7 +54,7 @@ private:
 
   FloatArrays data_;
 
-  bool debug_ = true;
+  bool debug_ = false;
   constexpr static unsigned numParticleGroups_ = 3;
 };
 
@@ -63,7 +64,9 @@ BoostedJetONNXJetTagsProducer::BoostedJetONNXJetTagsProducer(const edm::Paramete
       debug_(iConfig.getUntrackedParameter<bool>("debugMode", false)) {
   ParticleNetConstructor(iConfig, true, input_names_, prep_info_map_, input_shapes_, input_sizes_, &data_);
 
-  std::cout << "start the constructor" << std::endl;
+  debug_ = false;
+
+  //std::cout << "start the constructor " << " debug " << debug_ << std::endl;
 
   if (debug_) {
     for (unsigned i = 0; i < input_names_.size(); ++i) {
@@ -88,6 +91,7 @@ BoostedJetONNXJetTagsProducer::BoostedJetONNXJetTagsProducer(const edm::Paramete
   }
 
   // get output names from flav_names
+  //std::cout << "get the flav names " << std::endl;
   for (const auto &flav_name : flav_names_) {
     produces<JetTagCollection>(flav_name);
   }
@@ -165,6 +169,28 @@ void BoostedJetONNXJetTagsProducer::produce(edm::Event &iEvent, const edm::Event
         std::max(maxVertices, static_cast<unsigned int>(((*tag_infos)[jet_n]).features().get("sv_etarel").size()));
   }
 
+  //std::vector<std::vector<float>> outputs(tag_infos->size(), std::vector<float>(flav_names_.size(), 0)); // batch_size (njets) x flavs
+  std::vector<float> outputs(flav_names_.size() * tag_infos->size(), 0);  // init as all zeros
+
+  //std::cout << "tag infos size " << tag_infos->size() << std::endl; 
+  if (tag_infos->size()) {
+    //std::cout << "start making inputs" << std::endl;
+    make_inputs(tag_infos.product(), maxParticles, maxVertices);
+    // data_ should be in the format of input_names_ x (batch x ndims)
+    //std::cout << "data sizes " << data_.size() << std::endl;
+    //std::cout << "input_shapes_ " << input_shapes_.size() << std::endl;
+    //std::cout << "input_names_ " << input_names_.size() << std::endl;
+    if(!input_shapes_.empty()) {
+        outputs = globalCache()->run(input_names_, data_, input_shapes_)[0];
+    } else {
+        // fixed shape, manually set the batch size
+        outputs = globalCache()->run(input_names_, data_, input_shapes_, {}, tag_infos->size())[0]; 
+    }
+  }
+
+  //assert(outputs.size() == tag_infos->size());
+
+  /*
   for (unsigned jet_n = 0; jet_n < tag_infos->size(); ++jet_n) {
     const auto &taginfo = (*tag_infos)[jet_n];
     std::vector<float> outputs(flav_names_.size(), 0);  // init as all zeros
@@ -173,15 +199,39 @@ void BoostedJetONNXJetTagsProducer::produce(edm::Event &iEvent, const edm::Event
       // convert inputs
       make_inputs(taginfo, maxParticles, maxVertices);
       // run prediction and get outputs
+      auto outputs_test = globalCache()->run(input_names_, data_, input_shapes_);
+      std::cout << "outputs_test shape " << outputs_test.size() << std::endl;
       outputs = globalCache()->run(input_names_, data_, input_shapes_)[0];
+      std::cout << "outputs shape " << outputs.size() << std::endl;
+      std::cout << "flav names shape " << flav_names_.size() << std::endl;
       assert(outputs.size() == flav_names_.size());
     }
+  }
+  */
 
-    const auto &jet_ref = tag_infos->at(jet_n).jet();
-    for (std::size_t flav_n = 0; flav_n < flav_names_.size(); flav_n++) {
-      (*(output_tags[flav_n]))[jet_ref] = outputs[flav_n];
+  //std::cout << "start assigning flavors " << std::endl;
+  //std::cout << "outputs size " << outputs.size() << std::endl;
+
+  // clean the zero-content jets, set outputs to zero
+  unsigned nflavors = flav_names_.size();
+  for (unsigned jet_n = 0; jet_n < tag_infos->size(); ++jet_n) {
+    const auto &taginfo = (*tag_infos)[jet_n];
+    if (taginfo.features().empty()) {
+        for (unsigned flav_n = 0; flav_n < flav_names_.size(); flav_n++) {
+            outputs[jet_n * nflavors + flav_n] = 0;
+        }
     }
   }
+
+  for (unsigned jet_n = 0; jet_n < tag_infos->size(); ++jet_n) {
+    const auto &jet_ref = tag_infos->at(jet_n).jet();
+    for (unsigned flav_n = 0; flav_n < flav_names_.size(); flav_n++) {
+      (*(output_tags[flav_n]))[jet_ref] = outputs[jet_n * nflavors + flav_n];
+      //std::cout << "jet " << jet_n << " flav " << flav_n << " tag " << (*(output_tags[flav_n]))[jet_ref] << std::endl;
+    }
+  }
+
+  //std::cout << "done" << std::endl;
 
   if (debug_) {
     std::cout << "=== " << iEvent.id().run() << ":" << iEvent.id().luminosityBlock() << ":" << iEvent.id().event()
@@ -197,71 +247,84 @@ void BoostedJetONNXJetTagsProducer::produce(edm::Event &iEvent, const edm::Event
   }
 
   // put into the event
+  //std::cout << "put this into event " << std::endl;
   for (std::size_t flav_n = 0; flav_n < flav_names_.size(); ++flav_n) {
     iEvent.put(std::move(output_tags[flav_n]), flav_names_[flav_n]);
   }
+  //std::cout << "done " << std::endl;
 }
 
-void BoostedJetONNXJetTagsProducer::make_inputs(const reco::DeepBoostedJetTagInfo &taginfo, const unsigned int maxParticles, const unsigned int maxVertices) {
-  std::cout << "start make inputs: maxParticles " << maxParticles << " vertices " << maxVertices << std::endl;
+void BoostedJetONNXJetTagsProducer::make_inputs(const std::vector<reco::DeepBoostedJetTagInfo>* tag_infos, const unsigned int maxParticles, const unsigned int maxVertices) {
+  //std::cout << "start make inputs: maxParticles " << maxParticles << " vertices " << maxVertices << std::endl;
   unsigned target;
   for (unsigned igroup = 0; igroup < input_names_.size(); ++igroup) {
+    //std::cout << "igroup " << igroup << std::endl;
     if (igroup < numParticleGroups_) {
       target = maxParticles;
     } else {
       target = maxVertices;
     }
+    //std::cout << "input_names " << input_names_.size() << std::endl;
     const auto &group_name = input_names_[igroup];
+    //std::cout << "fine " << std::endl;
+    //std::cout << "prep_info_map_ size " << prep_info_map_.size() << std::endl;
     const auto &prep_params = prep_info_map_.at(group_name);
+    //std::cout << "fine prep " << std::endl;
+    //std::cout << "data size " << data_.size() << std::endl;
     auto &group_values = data_[igroup];
+    //std::cout << "input_shapes_  size " << input_shapes_.size() << std::endl;
+    group_values.clear();
+    //std::cout << "fine clear" << std::endl;
     //group_values.resize(input_sizes_[igroup]);
+    //std::cout << "target " << target << " prep_params.min_length " << prep_params.min_length << " max " << prep_params.max_length << " group values size " << group_values.size() << std::endl;
     target = std::clamp(target, prep_params.min_length, prep_params.max_length);
-    group_values.reserve(target);
+    if (!input_shapes_.empty()) {
+        group_values.resize(target * tag_infos->size() * input_shapes_[igroup][1]); // shape is njets (batch) x nparticles/vertices x nfeatures
+    } else {
+        group_values.resize(target * tag_infos->size() * prep_params.var_names.size());
+    }
     // first reset group_values to 0
-    //std::fill(group_values.begin(), group_values.end(), 0);
+    std::fill(group_values.begin(), group_values.end(), 0);
+
+    //std::cout << "fine here" << std::endl;
 
     unsigned curr_pos = 0;
-    // transform/pad
-    for (unsigned i = 0; i < prep_params.var_names.size(); ++i) {
-      const auto &varname = prep_params.var_names[i];
-      const auto &raw_value = taginfo.features().get(varname);
-      const auto &info = prep_params.info(varname);
-      //int insize = center_norm_pad(raw_value,
-      //                             info.center,
-      //                             info.norm_factor,
-      //                             prep_params.min_length,
-      //                             prep_params.max_length,
-      //                             group_values,
-      //                             curr_pos,
-      //                             info.pad,
-      //                             info.replace_inf_value,
-      //                             info.lower_bound,
-      //                             info.upper_bound);
-      int insize = center_norm_pad_halfRagged(raw_value,
-                                              info.center,
-                                              info.norm_factor,
-                                              target,
-                                              group_values,
-                                              curr_pos,
-                                              info.pad,
-                                              info.replace_inf_value,
-                                              info.lower_bound,
-                                              info.upper_bound);
-      curr_pos += insize;
-      if (i == 0 && (!input_shapes_.empty())) {
-        input_shapes_[igroup][2] = insize;
-      }
+    for (unsigned jet_n = 0; jet_n < tag_infos->size(); ++jet_n) {
+        const auto &taginfo = (*tag_infos)[jet_n];
+        // transform/pad
+        for (unsigned i = 0; i < prep_params.var_names.size(); ++i) {
+          const auto &varname = prep_params.var_names[i];
+          //std::cout << "is empty ? " << taginfo.features().empty() << std::endl;
+          const auto &raw_value = taginfo.features().get(varname);
+          const auto &info = prep_params.info(varname);
 
-      if (debug_) {
-        std::cout << " -- var=" << varname << ", center=" << info.center << ", scale=" << info.norm_factor
-                  << ", replace=" << info.replace_inf_value << ", pad=" << info.pad << " size " << input_shapes_[igroup][2] << std::endl;
-        for (unsigned i = curr_pos - insize; i < curr_pos; i++) {
-          std::cout << group_values[i] << ",";
+          int insize = center_norm_pad_halfRaggedDirect(raw_value,
+                                                  info.center,
+                                                  info.norm_factor,
+                                                  target,
+                                                  group_values,
+                                                  curr_pos,
+                                                  info.pad,
+                                                  info.replace_inf_value,
+                                                  info.lower_bound,
+                                                  info.upper_bound);
+          curr_pos += insize;
+          if (i == 0 && (!input_shapes_.empty())) {
+            input_shapes_[igroup][0] = tag_infos->size();
+            input_shapes_[igroup][2] = insize;
+          }
+
+          if (debug_) {
+            std::cout << " -- var=" << varname << ", center=" << info.center << ", scale=" << info.norm_factor
+                      << ", replace=" << info.replace_inf_value << ", pad=" << info.pad << " size " << input_shapes_[igroup][2] << std::endl;
+            for (unsigned i = curr_pos - insize; i < curr_pos; i++) {
+            }
+            std::cout << std::endl;
+          }
         }
-        std::cout << std::endl;
-      }
+        //group_values.resize(curr_pos);
     }
-    //group_values.resize(curr_pos);
+    //std::cout << "group name " << group_name << " group values size " << group_values.size() << " n jet " << tag_infos->size() << " target " << target << std::endl;
   }
 }
 
