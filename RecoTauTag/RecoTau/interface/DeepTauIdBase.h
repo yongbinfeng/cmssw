@@ -156,7 +156,7 @@ namespace deep_tau {
         leadChargedCand_etaAtEcalEntrance_minus_tau_eta,
         NumberOfInputs
       };
-      std::vector<int> varsToDrop = {
+      inline std::vector<int> varsToDrop = {
           tau_phi, tau_dxy_pca_x, tau_dxy_pca_y, tau_dxy_pca_z};  // indices of vars to be dropped in the full var enum
     }                                                             // namespace TauBlockInputs
 
@@ -367,7 +367,10 @@ namespace deep_tau {
     }
   }  // namespace dnn_inputs_v2
 
-  float getTauID(const pat::Tau& tau, const std::string& tauID, float default_value = -999., bool assert_input = true) {
+  inline float getTauID(const pat::Tau& tau,
+                        const std::string& tauID,
+                        float default_value = -999.,
+                        bool assert_input = true) {
     static tbb::concurrent_unordered_set<std::string> isFirstWarning;
     if (tau.isTauIDAvailable(tauID)) {
       return tau.tauID(tauID);
@@ -560,49 +563,49 @@ namespace deep_tau {
   };
 
   namespace candFunc {
-    auto getTauDz(const reco::PFCandidate& cand) { return cand.bestTrack()->dz(); }
-    auto getTauDz(const pat::PackedCandidate& cand) { return cand.dz(); }
-    auto getTauDZSigValid(const reco::PFCandidate& cand) {
+    inline auto getTauDz(const reco::PFCandidate& cand) { return cand.bestTrack()->dz(); }
+    inline auto getTauDz(const pat::PackedCandidate& cand) { return cand.dz(); }
+    inline auto getTauDZSigValid(const reco::PFCandidate& cand) {
       return cand.bestTrack() != nullptr && std::isnormal(cand.bestTrack()->dz()) && std::isnormal(cand.dzError()) &&
              cand.dzError() > 0;
     }
-    auto getTauDZSigValid(const pat::PackedCandidate& cand) {
+    inline auto getTauDZSigValid(const pat::PackedCandidate& cand) {
       return cand.hasTrackDetails() && std::isnormal(cand.dz()) && std::isnormal(cand.dzError()) && cand.dzError() > 0;
     }
-    auto getTauDxy(const reco::PFCandidate& cand) { return cand.bestTrack()->dxy(); }
-    auto getTauDxy(const pat::PackedCandidate& cand) { return cand.dxy(); }
-    auto getPvAssocationQuality(const reco::PFCandidate& cand) { return 0.7013f; }
-    auto getPvAssocationQuality(const pat::PackedCandidate& cand) { return cand.pvAssociationQuality(); }
-    auto getPuppiWeight(const reco::PFCandidate& cand, const float aod_value) { return aod_value; }
-    auto getPuppiWeight(const pat::PackedCandidate& cand, const float aod_value) { return cand.puppiWeight(); }
-    auto getPuppiWeightNoLep(const reco::PFCandidate& cand, const float aod_value) { return aod_value; }
-    auto getPuppiWeightNoLep(const pat::PackedCandidate& cand, const float aod_value) {
+    inline auto getTauDxy(const reco::PFCandidate& cand) { return cand.bestTrack()->dxy(); }
+    inline auto getTauDxy(const pat::PackedCandidate& cand) { return cand.dxy(); }
+    inline auto getPvAssocationQuality(const reco::PFCandidate& cand) { return 0.7013f; }
+    inline auto getPvAssocationQuality(const pat::PackedCandidate& cand) { return cand.pvAssociationQuality(); }
+    inline auto getPuppiWeight(const reco::PFCandidate& cand, const float aod_value) { return aod_value; }
+    inline auto getPuppiWeight(const pat::PackedCandidate& cand, const float aod_value) { return cand.puppiWeight(); }
+    inline auto getPuppiWeightNoLep(const reco::PFCandidate& cand, const float aod_value) { return aod_value; }
+    inline auto getPuppiWeightNoLep(const pat::PackedCandidate& cand, const float aod_value) {
       return cand.puppiWeightNoLep();
     }
-    auto getLostInnerHits(const reco::PFCandidate& cand, float default_value) {
+    inline auto getLostInnerHits(const reco::PFCandidate& cand, float default_value) {
       return cand.bestTrack() != nullptr
                  ? cand.bestTrack()->hitPattern().numberOfLostHits(reco::HitPattern::MISSING_INNER_HITS)
                  : default_value;
     }
-    auto getLostInnerHits(const pat::PackedCandidate& cand, float default_value) { return cand.lostInnerHits(); }
-    auto getNumberOfPixelHits(const reco::PFCandidate& cand, float default_value) {
+    inline auto getLostInnerHits(const pat::PackedCandidate& cand, float default_value) { return cand.lostInnerHits(); }
+    inline auto getNumberOfPixelHits(const reco::PFCandidate& cand, float default_value) {
       return cand.bestTrack() != nullptr
                  ? cand.bestTrack()->hitPattern().numberOfLostHits(reco::HitPattern::MISSING_INNER_HITS)
                  : default_value;
     }
-    auto getNumberOfPixelHits(const pat::PackedCandidate& cand, float default_value) {
+    inline auto getNumberOfPixelHits(const pat::PackedCandidate& cand, float default_value) {
       return cand.numberOfPixelHits();
     }
-    auto getHasTrackDetails(const reco::PFCandidate& cand) { return cand.bestTrack() != nullptr; }
-    auto getHasTrackDetails(const pat::PackedCandidate& cand) { return cand.hasTrackDetails(); }
-    auto getPseudoTrack(const reco::PFCandidate& cand) { return *cand.bestTrack(); }
-    auto getPseudoTrack(const pat::PackedCandidate& cand) { return cand.pseudoTrack(); }
-    auto getFromPV(const reco::PFCandidate& cand) { return 0.9994f; }
-    auto getFromPV(const pat::PackedCandidate& cand) { return cand.fromPV(); }
-    auto getHCalFraction(const reco::PFCandidate& cand, bool disable_hcalFraction_workaround) {
+    inline auto getHasTrackDetails(const reco::PFCandidate& cand) { return cand.bestTrack() != nullptr; }
+    inline auto getHasTrackDetails(const pat::PackedCandidate& cand) { return cand.hasTrackDetails(); }
+    inline auto getPseudoTrack(const reco::PFCandidate& cand) { return *cand.bestTrack(); }
+    inline auto getPseudoTrack(const pat::PackedCandidate& cand) { return cand.pseudoTrack(); }
+    inline auto getFromPV(const reco::PFCandidate& cand) { return 0.9994f; }
+    inline auto getFromPV(const pat::PackedCandidate& cand) { return cand.fromPV(); }
+    inline auto getHCalFraction(const reco::PFCandidate& cand, bool disable_hcalFraction_workaround) {
       return cand.rawHcalEnergy() / (cand.rawHcalEnergy() + cand.rawEcalEnergy());
     }
-    auto getHCalFraction(const pat::PackedCandidate& cand, bool disable_hcalFraction_workaround) {
+    inline auto getHCalFraction(const pat::PackedCandidate& cand, bool disable_hcalFraction_workaround) {
       float hcal_fraction = 0.;
       if (disable_hcalFraction_workaround) {
         // CV: use consistent definition for pfCand_chHad_hcalFraction
@@ -618,10 +621,10 @@ namespace deep_tau {
       }
       return hcal_fraction;
     }
-    auto getRawCaloFraction(const reco::PFCandidate& cand) {
+    inline auto getRawCaloFraction(const reco::PFCandidate& cand) {
       return (cand.rawEcalEnergy() + cand.rawHcalEnergy()) / cand.energy();
     }
-    auto getRawCaloFraction(const pat::PackedCandidate& cand) { return cand.rawCaloFraction(); }
+    inline auto getRawCaloFraction(const pat::PackedCandidate& cand) { return cand.rawCaloFraction(); }
   };  // namespace candFunc
 
   template <typename LVector1, typename LVector2>
@@ -778,18 +781,18 @@ namespace deep_tau {
   };
 
   template <typename Object>
-  CellObjectType GetCellObjectType(const Object&);
+  inline CellObjectType GetCellObjectType(const Object&);
   template <>
-  CellObjectType GetCellObjectType(const pat::Electron&) {
+  inline CellObjectType GetCellObjectType(const pat::Electron&) {
     return CellObjectType::Electron;
   }
   template <>
-  CellObjectType GetCellObjectType(const pat::Muon&) {
+  inline CellObjectType GetCellObjectType(const pat::Muon&) {
     return CellObjectType::Muon;
   }
 
   template <>
-  CellObjectType GetCellObjectType(reco::Candidate const& cand) {
+  inline CellObjectType GetCellObjectType(reco::Candidate const& cand) {
     static const std::map<int, CellObjectType> obj_types = {{11, CellObjectType::PfCand_electron},
                                                             {13, CellObjectType::PfCand_muon},
                                                             {22, CellObjectType::PfCand_gamma},
