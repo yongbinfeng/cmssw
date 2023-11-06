@@ -581,9 +581,32 @@ class TauIDEmbedder(object):
                 sub_version      = 1 #MB: subversion cannot be properly deduced from file names; it should be 1 also for v2
             ))
 
+            _deepTauProducer = getattr(self.process,_deepTauName+self.postfix)
+
+            from Configuration.ProcessModifiers.deepTauSonicTriton_cff import deepTauSonicTriton
+            deepTauSonicTriton.toReplaceWith(_deepTauProducer, DeepTauIdSonicProducer.clone(
+                Client = cms.PSet(
+                  mode = cms.string('PseudoAsync'),
+                  allowedTries = cms.untracked.uint32(0),
+                  verbose = cms.untracked.bool(False),
+                  modelName = cms.string("deeptau_2017v2p1"),
+                  modelVersion = cms.string(''),
+                  modelConfigPath = cms.FileInPath("RecoTauTag/TrainingFiles/data/DeepTauIdSONIC/deeptau_2017v2p1/config.pbtxt"),
+                  preferredServer = cms.untracked.string(''),
+                  timeout = cms.untracked.uint32(300),
+                  useSharedMemory = cms.untracked.bool(True),
+                  compression = cms.untracked.string(''),
+                  outputs = cms.untracked.vstring()
+                ),
+                Prediscriminants = noPrediscriminants,
+                taus             = self.originalTauName,
+                year             = full_version[0],
+                version          = full_version[1],
+                sub_version      = 1, #MB: subversion cannot be properly deduced from file names
+            ))
+
             self.processDeepProducer(_deepTauName, tauIDSources, workingPoints_)
 
-            _deepTauProducer = getattr(self.process,_deepTauName+self.postfix)
             _rerunMvaIsolationTask.add(_deepTauProducer)
             _rerunMvaIsolationSequence += _deepTauProducer
 
@@ -610,8 +633,6 @@ class TauIDEmbedder(object):
                 disable_dxy_pca  = True
             ))
 
-            #self.processDeepProducer(_deepTauName, tauIDSources, workingPoints_)
-
             _deepTauProducer = getattr(self.process,_deepTauName+self.postfix)
 
             from Configuration.ProcessModifiers.deepTauSonicTriton_cff import deepTauSonicTriton
@@ -622,7 +643,7 @@ class TauIDEmbedder(object):
                   verbose = cms.untracked.bool(False),
                   modelName = cms.string("deeptau_2017v2p1"),
                   modelVersion = cms.string(''),
-                  modelConfigPath = cms.FileInPath("RecoTauTag/RecoTau/data/models/DeepTauIdSONIC/deeptau_2017v2p1/config.pbtxt"),
+                  modelConfigPath = cms.FileInPath("RecoTauTag/TrainingFiles/data/DeepTauIdSONIC/deeptau_2017v2p1/config.pbtxt"),
                   preferredServer = cms.untracked.string(''),
                   timeout = cms.untracked.uint32(300),
                   useSharedMemory = cms.untracked.bool(True),
@@ -665,8 +686,6 @@ class TauIDEmbedder(object):
                 disable_hcalFraction_workaround = True,
                 disable_CellIndex_workaround    = True
             ))
-            
-            #self.processDeepProducer(_deepTauName, tauIDSources, workingPoints_)
 
             _deepTauProducer = getattr(self.process,_deepTauName+self.postfix)
 
@@ -678,7 +697,7 @@ class TauIDEmbedder(object):
                   verbose = cms.untracked.bool(False),
                   modelName = cms.string("deeptau_2018v2p5"),
                   modelVersion = cms.string(''),
-                  modelConfigPath = cms.FileInPath("RecoTauTag/RecoTau/data/models/DeepTauIdSONIC/deeptau_2018v2p5/config.pbtxt"),
+                  modelConfigPath = cms.FileInPath("RecoTauTag/TrainingFiles/data/DeepTauIdSONIC/deeptau_2018v2p5/config.pbtxt"),
                   preferredServer = cms.untracked.string(''),
                   timeout = cms.untracked.uint32(300),
                   useSharedMemory = cms.untracked.bool(True),
@@ -696,9 +715,10 @@ class TauIDEmbedder(object):
             ))
 
             self.processDeepProducer(_deepTauName, tauIDSources, workingPoints_)
+
             _rerunMvaIsolationTask.add(_deepTauProducer)
             _rerunMvaIsolationSequence += _deepTauProducer
-            
+
         if "deepTau2026v2p5" in self.toKeep:
             if self.debug: print ("Adding Phase2 DeepTau v2p5 IDs")
 
