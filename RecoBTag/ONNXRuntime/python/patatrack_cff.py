@@ -1,0 +1,22 @@
+import FWCore.ParameterSet.Config as cms
+
+patatrackSONIC  = cms.EDProducer("PatatrackSonicProducer",
+                               InputLabel = cms.InputTag('rawDataCollector'),
+                               beamSpot   = cms.InputTag("hltOnlineBeamSpot"),
+                               CablingMapLabel = cms.string(''),
+                               #CPE = cms.string('PixelCPEGeneric'),
+                               #preprocess_json = 'RecoBTag/Combined/data/ParticleNetAK4/CHS/V00/preprocess.json',                                                                                                                          
+                               Client = cms.PSet(
+                                   timeout = cms.untracked.uint32(100),
+                                   mode = cms.string("Async"),
+                                   modelName = cms.string("identity_fp32"),
+                                   modelConfigPath = cms.FileInPath("HeterogeneousCore/SonicTriton/data/models/identity_fp32/config.pbtxt"), 
+                                   modelVersion = cms.string("1"),
+                                   verbose = cms.untracked.bool(False),
+                                   allowedTries = cms.untracked.uint32(1),
+                                   useSharedMemory = cms.untracked.bool(False),
+                                   compression = cms.untracked.string(""),
+                               ),
+
+                                 debugMode = cms.untracked.bool(False)
+    )
