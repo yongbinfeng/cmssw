@@ -27,6 +27,10 @@
 <use name="PhysicsTools/PatAlgos"/>
 <use name="RecoVertex/VertexPrimitives"/>
 <use name="RecoVertex/VertexTools"/>
+<use name="FWCore/PluginManager"/>
+<use name="DataFormats/Common"/>
+<use name="DataFormats/SiPixelCluster"/>
+<use name="DataFormats/SiStripCluster"/>
 <library file="*.cc" name="PhysicsToolsNanoAODPlugins">
   <use name="DataFormats/VertexReco"/>
   <use name="CommonTools/Utils"/>
