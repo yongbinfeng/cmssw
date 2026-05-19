@@ -37,12 +37,8 @@ public:
     if (tracks.isValid()) {
       nTracks = tracks->size();
       for (const auto& track : *tracks) {
-        // Quality
         if (track.quality(reco::TrackBase::highPurity))
           nHighPurityTracks++;
-
-        // Track Algorithm Iteration
-        // initialStep = 4. Iterations > 7 are the highly combinatorial later steps
         if (track.algo() == reco::TrackBase::initialStep)
           nInitialStepTracks++;
         if (track.algo() > reco::TrackBase::mixedTripletStep)
@@ -53,22 +49,19 @@ public:
     // 2. Count siPixelClusters
     edm::Handle<edmNew::DetSetVector<SiPixelCluster>> pixelClusters;
     iEvent.getByToken(pixelClustersToken_, pixelClusters);
-    // CRITICAL: dataSize() gives total clusters. size() gives number of hit modules.
     int nPixelClusters = pixelClusters.isValid() ? pixelClusters->dataSize() : 0;
 
     // 3. Count siStripClusters
     edm::Handle<edmNew::DetSetVector<SiStripCluster>> stripClusters;
     iEvent.getByToken(stripClustersToken_, stripClusters);
-    // CRITICAL: Must use dataSize() here as well
     int nStripClusters = stripClusters.isValid() ? stripClusters->dataSize() : 0;
 
-    // Put the integers into the event
-    iEvent.put(std::make_unique<int>(nTracks), "nGeneralTracks");
+    iEvent.put(std::make_unique<int>(nTracks),          "nGeneralTracks");
     iEvent.put(std::make_unique<int>(nHighPurityTracks), "nHighPurityTracks");
-    iEvent.put(std::make_unique<int>(nInitialStepTracks), "nInitialStepTracks");
-    iEvent.put(std::make_unique<int>(nLateStepTracks), "nLateStepTracks");
-    iEvent.put(std::make_unique<int>(nPixelClusters), "nSiPixelClusters");
-    iEvent.put(std::make_unique<int>(nStripClusters), "nSiStripClusters");
+    iEvent.put(std::make_unique<int>(nInitialStepTracks),"nInitialStepTracks");
+    iEvent.put(std::make_unique<int>(nLateStepTracks),  "nLateStepTracks");
+    iEvent.put(std::make_unique<int>(nPixelClusters),   "nSiPixelClusters");
+    iEvent.put(std::make_unique<int>(nStripClusters),   "nSiStripClusters");
   }
 
 private:

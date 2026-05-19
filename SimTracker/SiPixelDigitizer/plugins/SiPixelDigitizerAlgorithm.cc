@@ -863,8 +863,9 @@ void SiPixelDigitizerAlgorithm::calculateInstlumiFactor(PileupMixingContent* puI
       pui++;
     }
     if (pu0 != bunchCrossing.end()) {
+      float clampedPU = std::min(TrueInteractionList.at(p), 70.f);
       for (size_t i = 0, n = pixelEfficiencies_.thePUEfficiency.size(); i < n; i++) {
-        double instlumi = TrueInteractionList.at(p) * pixelEfficiencies_.theInstLumiScaleFactor;
+        double instlumi = clampedPU * pixelEfficiencies_.theInstLumiScaleFactor;
         double instlumi_pow = 1.;
         pixelEfficiencies_.pu_scale[i] = 0;
         for (size_t j = 0; j < pixelEfficiencies_.thePUEfficiency[i].size(); j++) {
@@ -888,8 +889,9 @@ void SiPixelDigitizerAlgorithm::calculateInstlumiFactor(const std::vector<Pileup
       p = i;
 
   if (p >= 0) {
+    float clampedPU = std::min(ps[p].getTrueNumInteractions(), 70.f);
     for (size_t i = 0, n = pixelEfficiencies_.thePUEfficiency.size(); i < n; i++) {
-      double instlumi = ps[p].getTrueNumInteractions() * pixelEfficiencies_.theInstLumiScaleFactor;
+      double instlumi = clampedPU * pixelEfficiencies_.theInstLumiScaleFactor;
       double instlumi_pow = 1.;
       pixelEfficiencies_.pu_scale[i] = 0;
       for (size_t j = 0; j < pixelEfficiencies_.thePUEfficiency[i].size(); j++) {
