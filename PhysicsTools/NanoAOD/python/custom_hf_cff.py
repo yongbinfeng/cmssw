@@ -72,6 +72,11 @@ hfSumTable = cms.EDProducer("HFSumTableProducer",
     etaCut      = cms.double(3.0),
 )
 
+hfRecHitTable = cms.EDProducer("HFRecHitTableProducer",
+    hfRecHitSrc = cms.InputTag("hfreco"),
+    hfDigiSrc   = cms.InputTag("hcalDigis"),
+)
+
 
 def addHFCustomTables(process, saveCollections=False, saveGen=True):
     """Add HF summary table (always) and optionally the full per-object collections.
@@ -81,8 +86,9 @@ def addHFCustomTables(process, saveCollections=False, saveGen=True):
         saveGen: if True and saveCollections is True, also write AllGenPart table.
                  Set False when running on data (no genParticles in event).
     """
-    process.hfSumTable = hfSumTable
-    task = cms.Task(process.hfSumTable)
+    process.hfSumTable    = hfSumTable
+    process.hfRecHitTable = hfRecHitTable
+    task = cms.Task(process.hfSumTable, process.hfRecHitTable)
 
     if saveCollections:
         process.caloTowerTable   = caloTowerTable

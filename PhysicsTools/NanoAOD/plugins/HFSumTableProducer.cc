@@ -25,10 +25,11 @@ public:
           hfRecHitToken_(consumes<HFRecHitCollection>(iConfig.getParameter<edm::InputTag>("hfRecHitSrc"))),
           geometryToken_(esConsumes<CaloGeometry, CaloGeometryRecord>()),
           etaCut_(iConfig.getParameter<double>("etaCut")) {
-        produces<nanoaod::FlatTable>();
+        produces<nanoaod::FlatTable>("HFSum");
     }
 
     void produce(edm::StreamID, edm::Event& iEvent, const edm::EventSetup& iSetup) const override {
+
         auto towers = iEvent.getHandle(towerToken_);
         double tower_p_sumx = 0, tower_p_sumy = 0;
         double tower_m_sumx = 0, tower_m_sumy = 0;
@@ -97,32 +98,31 @@ public:
             }
         }
 
-        auto table = std::make_unique<nanoaod::FlatTable>(1, "HFSum", true);
-        table->addColumnValue<float>("caloTowerPlusPt",   std::hypot(tower_p_sumx, tower_p_sumy), "vector sum pt of CaloTowers with eta>3");
-        table->addColumnValue<float>("caloTowerPlusPhi",  std::atan2(tower_p_sumy, tower_p_sumx), "vector sum phi of CaloTowers with eta>3");
-        table->addColumnValue<float>("caloTowerMinusPt",  std::hypot(tower_m_sumx, tower_m_sumy), "vector sum pt of CaloTowers with eta<-3");
-        table->addColumnValue<float>("caloTowerMinusPhi", std::atan2(tower_m_sumy, tower_m_sumx), "vector sum phi of CaloTowers with eta<-3");
-        table->addColumnValue<float>("pfCandPlusPt",      std::hypot(pf_p_sumx, pf_p_sumy),       "vector sum pt of PF candidates with eta>3");
-        table->addColumnValue<float>("pfCandPlusPhi",     std::atan2(pf_p_sumy, pf_p_sumx),       "vector sum phi of PF candidates with eta>3");
-        table->addColumnValue<float>("pfCandMinusPt",     std::hypot(pf_m_sumx, pf_m_sumy),       "vector sum pt of PF candidates with eta<-3");
-        table->addColumnValue<float>("pfCandMinusPhi",    std::atan2(pf_m_sumy, pf_m_sumx),       "vector sum phi of PF candidates with eta<-3");
-        table->addColumnValue<float>("genPartPlusPt",     std::hypot(gen_p_sumx, gen_p_sumy),      "vector sum pt of status-1 gen particles with eta>3");
-        table->addColumnValue<float>("genPartPlusPhi",    std::atan2(gen_p_sumy, gen_p_sumx),      "vector sum phi of status-1 gen particles with eta>3");
-        table->addColumnValue<float>("genPartMinusPt",    std::hypot(gen_m_sumx, gen_m_sumy),      "vector sum pt of status-1 gen particles with eta<-3");
-        table->addColumnValue<float>("genPartMinusPhi",   std::atan2(gen_m_sumy, gen_m_sumx),      "vector sum phi of status-1 gen particles with eta<-3");
-        table->addColumnValue<float>("hfRecHitPlusPt",   std::hypot(rechit_p_sumx, rechit_p_sumy), "vector sum pt of HF RecHits with eta>3");
-        table->addColumnValue<float>("hfRecHitPlusPhi",  std::atan2(rechit_p_sumy, rechit_p_sumx), "vector sum phi of HF RecHits with eta>3");
-        table->addColumnValue<float>("hfRecHitMinusPt",  std::hypot(rechit_m_sumx, rechit_m_sumy), "vector sum pt of HF RecHits with eta<-3");
-        table->addColumnValue<float>("hfRecHitMinusPhi", std::atan2(rechit_m_sumy, rechit_m_sumx), "vector sum phi of HF RecHits with eta<-3");
-
-        iEvent.put(std::move(table));
+        auto sumTable = std::make_unique<nanoaod::FlatTable>(1, "HFSum", true);
+        sumTable->addColumnValue<float>("caloTowerPlusPt",   std::hypot(tower_p_sumx, tower_p_sumy), "vector sum pt of CaloTowers with eta>3");
+        sumTable->addColumnValue<float>("caloTowerPlusPhi",  std::atan2(tower_p_sumy, tower_p_sumx), "vector sum phi of CaloTowers with eta>3");
+        sumTable->addColumnValue<float>("caloTowerMinusPt",  std::hypot(tower_m_sumx, tower_m_sumy), "vector sum pt of CaloTowers with eta<-3");
+        sumTable->addColumnValue<float>("caloTowerMinusPhi", std::atan2(tower_m_sumy, tower_m_sumx), "vector sum phi of CaloTowers with eta<-3");
+        sumTable->addColumnValue<float>("pfCandPlusPt",      std::hypot(pf_p_sumx, pf_p_sumy),       "vector sum pt of PF candidates with eta>3");
+        sumTable->addColumnValue<float>("pfCandPlusPhi",     std::atan2(pf_p_sumy, pf_p_sumx),       "vector sum phi of PF candidates with eta>3");
+        sumTable->addColumnValue<float>("pfCandMinusPt",     std::hypot(pf_m_sumx, pf_m_sumy),       "vector sum pt of PF candidates with eta<-3");
+        sumTable->addColumnValue<float>("pfCandMinusPhi",    std::atan2(pf_m_sumy, pf_m_sumx),       "vector sum phi of PF candidates with eta<-3");
+        sumTable->addColumnValue<float>("genPartPlusPt",     std::hypot(gen_p_sumx, gen_p_sumy),      "vector sum pt of status-1 gen particles with eta>3");
+        sumTable->addColumnValue<float>("genPartPlusPhi",    std::atan2(gen_p_sumy, gen_p_sumx),      "vector sum phi of status-1 gen particles with eta>3");
+        sumTable->addColumnValue<float>("genPartMinusPt",    std::hypot(gen_m_sumx, gen_m_sumy),      "vector sum pt of status-1 gen particles with eta<-3");
+        sumTable->addColumnValue<float>("genPartMinusPhi",   std::atan2(gen_m_sumy, gen_m_sumx),      "vector sum phi of status-1 gen particles with eta<-3");
+        sumTable->addColumnValue<float>("hfRecHitPlusPt",   std::hypot(rechit_p_sumx, rechit_p_sumy), "vector sum pt of HF RecHits with eta>3");
+        sumTable->addColumnValue<float>("hfRecHitPlusPhi",  std::atan2(rechit_p_sumy, rechit_p_sumx), "vector sum phi of HF RecHits with eta>3");
+        sumTable->addColumnValue<float>("hfRecHitMinusPt",  std::hypot(rechit_m_sumx, rechit_m_sumy), "vector sum pt of HF RecHits with eta<-3");
+        sumTable->addColumnValue<float>("hfRecHitMinusPhi", std::atan2(rechit_m_sumy, rechit_m_sumx), "vector sum phi of HF RecHits with eta<-3");
+        iEvent.put(std::move(sumTable), "HFSum");
     }
 
 private:
-    const edm::EDGetTokenT<CaloTowerCollection> towerToken_;
-    const edm::EDGetTokenT<reco::PFCandidateCollection> pfToken_;
-    const edm::EDGetTokenT<reco::GenParticleCollection> genToken_;  // optional: zero-filled when absent (data)
-    const edm::EDGetTokenT<HFRecHitCollection> hfRecHitToken_;
+    const edm::EDGetTokenT<CaloTowerCollection>          towerToken_;
+    const edm::EDGetTokenT<reco::PFCandidateCollection>  pfToken_;
+    const edm::EDGetTokenT<reco::GenParticleCollection>  genToken_;
+    const edm::EDGetTokenT<HFRecHitCollection>           hfRecHitToken_;
     const edm::ESGetToken<CaloGeometry, CaloGeometryRecord> geometryToken_;
     const double etaCut_;
 };
