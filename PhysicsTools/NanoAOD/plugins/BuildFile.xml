@@ -35,6 +35,7 @@
   <use name="RecoBTag/FeatureTools"/>
   <use name="RecoJets/JetAlgorithms"/>
   <use name="TrackingTools/Records"/>
+  <use name="CalibFormats/HcalObjects"/>
   <use name="roottmva"/>
   <flags EDM_PLUGIN="1"/>
 </library>

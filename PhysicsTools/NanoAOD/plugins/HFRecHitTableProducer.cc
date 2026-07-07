@@ -11,6 +11,9 @@
 #include "Geometry/CaloGeometry/interface/CaloGeometry.h"
 #include "Geometry/CaloGeometry/interface/CaloCellGeometry.h"
 #include "Geometry/Records/interface/CaloGeometryRecord.h"
+#include "CalibFormats/HcalObjects/interface/HcalDbService.h"
+#include "CalibFormats/HcalObjects/interface/HcalDbRecord.h"
+#include "CalibFormats/HcalObjects/interface/HcalCalibrations.h"
 
 #include <unordered_map>
 
@@ -19,12 +22,14 @@ public:
     explicit HFRecHitTableProducer(const edm::ParameterSet& iConfig)
         : hfRecHitToken_(consumes<HFRecHitCollection>(iConfig.getParameter<edm::InputTag>("hfRecHitSrc"))),
           hfDigiToken_(mayConsume<QIE10DigiCollection>(iConfig.getParameter<edm::InputTag>("hfDigiSrc"))),
-          geometryToken_(esConsumes<CaloGeometry, CaloGeometryRecord>()) {
+          geometryToken_(esConsumes<CaloGeometry, CaloGeometryRecord>()),
+          hcalDbToken_(esConsumes<HcalDbService, HcalDbRecord>()) {
         produces<nanoaod::FlatTable>("HFRecHit");
     }
 
     void produce(edm::StreamID, edm::Event& iEvent, const edm::EventSetup& iSetup) const override {
         const auto& geometry = iSetup.getData(geometryToken_);
+        const auto& hcalDb  = iSetup.getData(hcalDbToken_);
         auto hfRecHits = iEvent.getHandle(hfRecHitToken_);
 
         // Build digi index map.
@@ -43,6 +48,7 @@ public:
         std::vector<int>   rh_ieta, rh_iphi, rh_depth;
         std::vector<float> rh_eta, rh_phi;
         std::vector<float> rh_energy, rh_time;
+        std::vector<float> rh_respcorr;
         std::vector<int>   rh_flags;
         std::vector<int>   rh_presamples;
         std::vector<int>   rh_tdc0, rh_tdc1, rh_tdc2, rh_tdc3,
@@ -54,6 +60,7 @@ public:
         std::vector<float> rh_tot;
 
         for (const auto& rh : *hfRecHits) {
+            if (rh.energy() < 10.f) continue;
             HcalDetId hid(rh.id());
             rh_ieta  .push_back(hid.ieta());
             rh_iphi  .push_back(hid.iphi());
@@ -61,6 +68,7 @@ public:
             rh_energy.push_back(rh.energy());
             rh_time  .push_back(rh.time());
             rh_flags .push_back(static_cast<int>(rh.flags()));
+            rh_respcorr.push_back(static_cast<float>(hcalDb.getHcalCalibrations(hid).respcorr()));
             auto cell = geometry.getGeometry(rh.id());
             rh_eta.push_back(cell ? static_cast<float>(cell->getPosition().eta()) : -99.f);
             rh_phi.push_back(cell ? static_cast<float>(cell->getPosition().phi()) : -99.f);
@@ -132,7 +140,8 @@ public:
         rhTable->addColumn<int>  ("depth",      rh_depth,      "fiber depth (1=long, 2=short)");
         rhTable->addColumn<float>("eta",        rh_eta,        "tower eta from geometry; -99=missing");
         rhTable->addColumn<float>("phi",        rh_phi,        "tower phi [rad] from geometry; -99=missing");
-        rhTable->addColumn<float>("energy",     rh_energy,     "RecHit energy [GeV]");
+        rhTable->addColumn<float>("energy",     rh_energy,     "RecHit calibrated energy [GeV]; raw_energy = energy / respcorr");
+        rhTable->addColumn<float>("respcorr",  rh_respcorr,   "HF response correction factor from conditions DB; raw_energy = energy / respcorr");
         rhTable->addColumn<float>("time",       rh_time,       "RecHit time from upstream reco [ns]; -100=no valid TDC in SOI");
         rhTable->addColumn<int>  ("flags",      rh_flags,      "RecHit quality flags bitmask");
         rhTable->addColumn<int>  ("presamples", rh_presamples, "QIE10 digi presamples (SOI index); -1=no digi");
@@ -161,6 +170,7 @@ private:
     const edm::EDGetTokenT<HFRecHitCollection>  hfRecHitToken_;
     const edm::EDGetTokenT<QIE10DigiCollection> hfDigiToken_;
     const edm::ESGetToken<CaloGeometry, CaloGeometryRecord> geometryToken_;
+    const edm::ESGetToken<HcalDbService, HcalDbRecord>      hcalDbToken_;
 };
 
 DEFINE_FWK_MODULE(HFRecHitTableProducer);
