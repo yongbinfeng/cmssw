@@ -12,8 +12,8 @@ config.General.transferLogs   = True
 config.JobType.pluginName  = 'Analysis'
 config.JobType.psetName    = 'PhysicsTools/NanoAOD/test/step1_RAW2DIGI_L1Reco_RECO_PAT_NANO.py'
 config.JobType.pyCfgParams = ['maxEvents=-1']   # CRAB controls splitting
-config.JobType.maxMemoryMB = 4000
-config.JobType.numCores    = 1
+config.JobType.maxMemoryMB = 8000   # ~1 GB/thread for 8 threads
+config.JobType.numCores    = 8      # matches process.options.numberOfThreads=8
 
 # ── Input data ────────────────────────────────────────────────────────────────
 config.Data.inputDataset     = '/JetMET1/Run2026D-v1/RAW'
